@@ -2,14 +2,17 @@ import os
 
 import pytest
 from dotenv import load_dotenv
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app import models  # noqa: F401
-from app.db import Base
+from app import models  
+from app.db import Base, get_db
+from app.main import app
 
 load_dotenv()
 TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]
+
 
 @pytest.fixture(scope="session")
 def engine():
@@ -20,6 +23,7 @@ def engine():
     Base.metadata.drop_all(engine)
     engine.dispose()
 
+
 @pytest.fixture
 def db(engine):
     connection = engine.connect()
@@ -29,3 +33,14 @@ def db(engine):
     session.close()
     transaction.rollback()
     connection.close()
+
+
+@pytest.fixture
+def client(db):
+    def override_get_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()

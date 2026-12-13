@@ -14,9 +14,8 @@ class Flat(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     reports: Mapped[list["Report"]] = relationship(
-        back_populates="flat", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="flat", cascade="all, delete-orphan", passive_deletes=True, order_by="Report.id"
     )
-
 
 class Report(Base):
     __tablename__ = "reports"

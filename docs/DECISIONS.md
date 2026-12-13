@@ -11,3 +11,9 @@
 9. **One move-in and one move-out report per flat (MVP)** — enforced by UNIQUE(flat_id, kind). Multiple tenancies on the same flat would need a tenancies table later.
 10. **Separate test database; each test rolls back** — tests never touch dev data and always start empty.
 11. **"flats", not "properties"** — matches the product, and avoids shadowing Python's built-in `property`.
+12. **Status codes: 422 bad input, 404 missing, 409 conflict with current state** — the client can tell "fix your input" from "this clashes with what exists".
+13. **Duplicates: catch IntegrityError → 409, instead of check-then-insert** — check-then-insert races under concurrent requests; the UNIQUE constraint is the real guard.
+14. **Separate input/output schemas, extra="forbid"** — clients can't set id, status or signed_at; unknown fields are an error, not silently dropped.
+15. **Move-out requires a move-in** — a move-out with nothing to compare against is meaningless.
+16. **Signed reports are read-only (409)** — base for tamper evidence later.
+17. **API tests use the real Postgres test DB via dependency_overrides** — endpoint commits become savepoints that are rolled back after each test.
