@@ -17,3 +17,7 @@
 15. **Move-out requires a move-in** — a move-out with nothing to compare against is meaningless.
 16. **Signed reports are read-only (409)** — base for tamper evidence later.
 17. **API tests use the real Postgres test DB via dependency_overrides** — endpoint commits become savepoints that are rolled back after each test.
+18. **React Router for real URLs** — each flat and report has its own URL that survives a refresh; needed later for the landlord's share link.
+19. **All API calls in one typed `api.ts`** — pages never call fetch directly; FastAPI's 404/409 strings and 422 field lists become one readable message.
+20. **Edits save immediately** (condition on change, notes on blur) — no "Save" button to forget.
+21. **UI hides actions the backend would reject** (move-out before move-in, editing signed reports) — but the backend still enforces every rule; the UI is a convenience, not the guard.

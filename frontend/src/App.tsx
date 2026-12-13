@@ -1,30 +1,35 @@
-import { useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router";
 
-type Health = { status: string; database: string };
+import HealthBadge from "./components/HealthBadge";
+import FlatPage from "./pages/FlatPage";
+import FlatsPage from "./pages/FlatsPage";
+import ReportPage from "./pages/ReportPage";
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data: Health) => setHealth(data))
-      .catch(() => setError("API not reachable"));
-  }, []);
-
   return (
-    <main style={{ fontFamily: "system-ui", padding: "2rem" }}>
-      <h1>FlatProof</h1>
-      <p>Move-in and move-out evidence for rental deposits.</p>
+    <>
+      <header className="topbar">
+        <Link to="/" className="brand">
+          FlatProof
+        </Link>
+        <HealthBadge />
+      </header>
 
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      {!error && !health && <p>Checking…</p>}
-      {health && (
-        <p>
-          API: <strong>{health.status}</strong> · Database: <strong>{health.database}</strong>
-        </p>
-      )}
-    </main>
+      <main className="container">
+        <Routes>
+          <Route path="/" element={<FlatsPage />} />
+          <Route path="/flats/:flatId" element={<FlatPage />} />
+          <Route path="/reports/:reportId" element={<ReportPage />} />
+          <Route
+            path="*"
+            element={
+              <p>
+                Page not found. <Link to="/">Go home</Link>
+              </p>
+            }
+          />
+        </Routes>
+      </main>
+    </>
   );
 }

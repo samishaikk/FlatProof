@@ -1,0 +1,65 @@
+export type Kind = "move_in" | "move_out";
+export type Condition = "good" | "fair" | "damaged";
+
+export type Flat = { id: number; name: string; address: string; city: string; created_at: string };
+export type ReportSummary = { id: number; kind: Kind; status: "draft" | "signed"; created_at: string };
+export type FlatDetail = Flat & { reports: ReportSummary[] };
+export type Room = { id: number; name: string; position: number; condition: Condition; notes: string };
+export type Report = ReportSummary & { flat_id: number; signed_at: string | null; rooms: Room[] };
+
+export const KIND_LABEL: Record<Kind, string> = { move_in: "Move-in", move_out: "Move-out" };
+export const CONDITIONS: Condition[] = ["good", "fair", "damaged"];
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+type ValidationItem = { loc?: (string | number)[]; msg?: string };
+
+function errorMessage(data: unknown, status: number): string {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail; 
+  if (Array.isArray(detail)) {
+    return (detail as ValidationItem[])
+      .map((item) => {
+        const field = item.loc ? item.loc[item.loc.length - 1] : "";
+        return field ? `${field}: ${item.msg}` : (item.msg ?? "");
+      })
+      .join("; ");
+  }
+  return `Request failed (${status})`;
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
+  });
+  if (response.status === 204) return undefined as T;
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, errorMessage(data, response.status));
+  return data as T;
+}
+
+const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+
+export const api = {
+  listFlats: () => request<Flat[]>("/flats"),
+  createFlat: (body: { name: string; address: string; city: string }) => request<Flat>("/flats", post(body)),
+  getFlat: (id: number) => request<FlatDetail>(`/flats/${id}`),
+
+  createReport: (flatId: number, kind: Kind) => request<Report>(`/flats/${flatId}/reports`, post({ kind })),
+  getReport: (id: number) => request<Report>(`/reports/${id}`),
+
+  addRoom: (reportId: number, body: { name: string; condition: Condition; notes: string }) =>
+    request<Room>(`/reports/${reportId}/rooms`, post(body)),
+  updateRoom: (roomId: number, body: { condition?: Condition; notes?: string }) =>
+    request<Room>(`/rooms/${roomId}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteRoom: (roomId: number) => request<void>(`/rooms/${roomId}`, { method: "DELETE" }),
+};
