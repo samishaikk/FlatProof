@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app import models  
 from app.db import Base, get_db
 from app.main import app
+from app.config import settings
 
 load_dotenv()
 TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]
@@ -44,3 +45,8 @@ def client(db):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    
+@pytest.fixture(autouse=True)
+def upload_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    return tmp_path

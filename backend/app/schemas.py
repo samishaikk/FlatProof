@@ -44,17 +44,21 @@ class FlatOut(OutputModel):
     city: str
     created_at: datetime
 
-
 class ReportSummary(OutputModel):
     id: int
     kind: str
     status: str
     created_at: datetime
 
-
 class FlatDetail(FlatOut):
     reports: list[ReportSummary]
 
+class PhotoOut(OutputModel):
+    id: int
+    original_name: str
+    size_bytes: int
+    sha256: str
+    uploaded_at: datetime
 
 class RoomOut(OutputModel):
     id: int
@@ -62,7 +66,7 @@ class RoomOut(OutputModel):
     position: int
     condition: str
     notes: str
-
+    photos: list[PhotoOut]
 
 class ReportOut(ReportSummary):
     flat_id: int

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app import storage
 
 from app.db import get_db
 from app.models import Report, Room
@@ -67,5 +68,8 @@ def update_room(room_id: int, payload: RoomUpdate, db: Session = Depends(get_db)
 def delete_room(room_id: int, db: Session = Depends(get_db)) -> None:
     room = get_room_or_404(db, room_id)
     ensure_editable(room.report)
+    file_names = [photo.file_name for photo in room.photos]
     db.delete(room)
     db.commit()
+    for name in file_names:
+        storage.delete_file(name)
