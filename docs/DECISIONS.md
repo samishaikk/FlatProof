@@ -21,3 +21,8 @@
 19. **All API calls in one typed `api.ts`** — pages never call fetch directly; FastAPI's 404/409 strings and 422 field lists become one readable message.
 20. **Edits save immediately** (condition on change, notes on blur) — no "Save" button to forget.
 21. **UI hides actions the backend would reject** (move-out before move-in, editing signed reports) — but the backend still enforces every rule; the UI is a convenience, not the guard.
+22. **Photos stored as files on disk, only details in Postgres** — the database stays small; storage.py is the only file that touches the disk, so moving to S3 later is one file.
+23. **Check the image with Pillow, not the file name or content type** — both come from the user and can be faked.
+24. **Random file names (uuid4)** — no clashes between users, and a name like "../../x" can't escape the folder.
+25. **SHA-256 of every photo** — the base for proving later that a photo wasn't swapped after signing.
+26. **Known limits for now:** photos keep their EXIF data (which can include GPS); uploads are read fully into memory (fine at 10 MB).
