@@ -5,6 +5,6 @@ class Settings(BaseSettings):
 
     database_url: str
     secret_key: str
-
+    upload_dir: str = "uploads"
 
 settings = Settings()

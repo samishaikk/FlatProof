@@ -56,3 +56,19 @@ class Room(Base):
     condition: Mapped[str] = mapped_column(String(10), default="good", server_default="good")
     notes: Mapped[str] = mapped_column(Text, default="", server_default="")
     report: Mapped["Report"] = relationship(back_populates="rooms")
+    photos: Mapped[list["Photo"]] = relationship(
+        back_populates="room", cascade="all, delete-orphan", passive_deletes=True, order_by="Photo.id"
+    )
+    
+class Photo(Base):
+    __tablename__ = "photos"
+    __table_args__ = (UniqueConstraint("room_id", "sha256"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"))
+    file_name: Mapped[str] = mapped_column(String(100), unique=True)
+    original_name: Mapped[str] = mapped_column(String(200))
+    size_bytes: Mapped[int]
+    sha256: Mapped[str] = mapped_column(String(64))
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    room: Mapped["Room"] = relationship(back_populates="photos")
