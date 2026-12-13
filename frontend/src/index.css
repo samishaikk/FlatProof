@@ -56,3 +56,13 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .health { font-size: 0.85rem; }
 .health.ok { color: #166534; }
 .health.bad { color: #b42318; }
+
+.photos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.photo { position: relative; margin: 0; width: 120px; }
+.photo img { display: block; width: 120px; height: 120px; object-fit: cover; border-radius: 6px; }
+.photo figcaption { font-family: monospace; font-size: 0.75rem; color: #616e7c; }
+.photo button { position: absolute; top: 4px; right: 4px; padding: 0 0.45rem; }
+.upload {
+  width: 120px; height: 120px; display: grid; place-items: center;
+  border: 2px dashed #cbd2d9; border-radius: 6px; color: #2563eb; cursor: pointer;
+}

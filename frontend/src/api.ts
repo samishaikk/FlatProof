@@ -4,7 +4,15 @@ export type Condition = "good" | "fair" | "damaged";
 export type Flat = { id: number; name: string; address: string; city: string; created_at: string };
 export type ReportSummary = { id: number; kind: Kind; status: "draft" | "signed"; created_at: string };
 export type FlatDetail = Flat & { reports: ReportSummary[] };
-export type Room = { id: number; name: string; position: number; condition: Condition; notes: string };
+export type Photo = { id: number; original_name: string; size_bytes: number; sha256: string; uploaded_at: string };
+export type Room = {
+  id: number;
+  name: string;
+  position: number;
+  condition: Condition;
+  notes: string;
+  photos: Photo[];
+};
 export type Report = ReportSummary & { flat_id: number; signed_at: string | null; rooms: Room[] };
 
 export const KIND_LABEL: Record<Kind, string> = { move_in: "Move-in", move_out: "Move-out" };
@@ -23,7 +31,7 @@ type ValidationItem = { loc?: (string | number)[]; msg?: string };
 
 function errorMessage(data: unknown, status: number): string {
   const detail = (data as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string") return detail; 
+  if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
     return (detail as ValidationItem[])
       .map((item) => {
@@ -36,9 +44,11 @@ function errorMessage(data: unknown, status: number): string {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const jsonHeader: Record<string, string> =
+    typeof options.body === "string" ? { "Content-Type": "application/json" } : {};
   const response = await fetch(`/api${path}`, {
     ...options,
-    headers: { "Content-Type": "application/json", ...options.headers },
+    headers: { ...jsonHeader, ...options.headers },
   });
   if (response.status === 204) return undefined as T;
 
@@ -62,4 +72,13 @@ export const api = {
   updateRoom: (roomId: number, body: { condition?: Condition; notes?: string }) =>
     request<Room>(`/rooms/${roomId}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteRoom: (roomId: number) => request<void>(`/rooms/${roomId}`, { method: "DELETE" }),
+
+  uploadPhoto: (roomId: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Photo>(`/rooms/${roomId}/photos`, { method: "POST", body: form });
+  },
+  deletePhoto: (photoId: number) => request<void>(`/photos/${photoId}`, { method: "DELETE" }),
 };
+
+export const photoUrl = (photo: Photo) => `/api/photos/${photo.id}/file`;

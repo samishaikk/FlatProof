@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { api, CONDITIONS, KIND_LABEL } from "../api";
-import type { Condition, Report, Room } from "../api";
+import { api, CONDITIONS, KIND_LABEL, photoUrl } from "../api";
+import type { Condition, Photo, Report, Room } from "../api";
 
 const EMPTY_ROOM = { name: "", condition: "good" as Condition, notes: "" };
 const SUGGESTED_ROOMS = ["Hall", "Kitchen", "Bedroom 1", "Bedroom 2", "Bathroom", "Balcony"];
@@ -14,6 +14,7 @@ export default function ReportPage() {
   const [newRoom, setNewRoom] = useState(EMPTY_ROOM);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [uploadingRoomId, setUploadingRoomId] = useState<number | null>(null);
 
   useEffect(() => {
     api
@@ -24,6 +25,16 @@ export default function ReportPage() {
 
   function replaceRoom(updated: Room) {
     setReport((r) => r && { ...r, rooms: r.rooms.map((room) => (room.id === updated.id ? updated : room)) });
+  }
+
+  function setRoomPhotos(roomId: number, change: (photos: Photo[]) => Photo[]) {
+    setReport(
+      (r) =>
+        r && {
+          ...r,
+          rooms: r.rooms.map((room) => (room.id === roomId ? { ...room, photos: change(room.photos) } : room)),
+        },
+    );
   }
 
   async function addRoom() {
@@ -60,11 +71,41 @@ export default function ReportPage() {
     }
   }
 
+  async function uploadPhotos(room: Room, files: File[]) {
+    setUploadingRoomId(room.id);
+    setError(null);
+    const problems: string[] = [];
+
+    for (const file of files) {
+      try {
+        const photo = await api.uploadPhoto(room.id, file);
+        setRoomPhotos(room.id, (photos) => [...photos, photo]);
+      } catch (e) {
+        problems.push(`${file.name}: ${(e as Error).message}`);
+      }
+    }
+
+    if (problems.length > 0) setError(problems.join(" | "));
+    setUploadingRoomId(null);
+  }
+
+  async function deletePhoto(room: Room, photo: Photo) {
+    if (!window.confirm("Remove this photo?")) return;
+    setError(null);
+    try {
+      await api.deletePhoto(photo.id);
+      setRoomPhotos(room.id, (photos) => photos.filter((p) => p.id !== photo.id));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   if (error && !report) return <p className="error">{error}</p>;
   if (!report) return <p className="muted">Loading…</p>;
 
   const locked = report.status === "signed";
   const damaged = report.rooms.filter((r) => r.condition === "damaged").length;
+  const photoCount = report.rooms.reduce((total, room) => total + room.photos.length, 0);
   const usedNames = new Set(report.rooms.map((r) => r.name));
 
   return (
@@ -75,7 +116,7 @@ export default function ReportPage() {
         <h1>{KIND_LABEL[report.kind]} report</h1>
         <span className={`badge ${report.status}`}>{report.status}</span>
         <span className="muted">
-          {report.rooms.length} rooms · {damaged} damaged
+          {report.rooms.length} rooms · {photoCount} photos · {damaged} damaged
         </span>
       </div>
 
@@ -113,6 +154,40 @@ export default function ReportPage() {
                   if (notes !== room.notes) void updateRoom(room, { notes });
                 }}
               />
+
+              <div className="photos">
+                {room.photos.map((photo) => (
+                  <figure key={photo.id} className="photo">
+                    <a href={photoUrl(photo)} target="_blank" rel="noreferrer">
+                      <img src={photoUrl(photo)} alt={`${room.name} photo`} loading="lazy" />
+                    </a>
+                    <figcaption title={photo.sha256}>#{photo.sha256.slice(0, 8)}</figcaption>
+                    {!locked && (
+                      <button type="button" className="danger" onClick={() => void deletePhoto(room, photo)}>
+                        ×
+                      </button>
+                    )}
+                  </figure>
+                ))}
+
+                {!locked && (
+                  <label className="upload">
+                    {uploadingRoomId === room.id ? "Uploading…" : "+ Add photos"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      hidden
+                      disabled={uploadingRoomId !== null}
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = "";
+                        if (files.length > 0) void uploadPhotos(room, files);
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
             </li>
           ))}
         </ul>
