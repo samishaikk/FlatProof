@@ -5,3 +5,9 @@
 3. **pydantic-settings for config** — the app refuses to start if DATABASE_URL or SECRET_KEY is missing.
 4. **All routes under /api** — the Vite dev proxy forwards /api to FastAPI, so no CORS setup is needed in dev.
 5. **/api/health checks the database and returns 503 on failure** — and logs the real error, so a failing check explains itself.
+6. **Alembic migrations, not create_all, for real databases** — every schema change is a versioned file; `alembic check` catches models and DB drifting apart. Tests use create_all on a throwaway test database for speed.
+7. **Rules live in the database too** (CHECK, UNIQUE, ON DELETE CASCADE) — bad data can't get in through a bug or manual SQL.
+8. **Strings + CHECK instead of native Postgres ENUM** — adding a value to a Postgres enum needs special migration handling; a CHECK is a one-line change.
+9. **One move-in and one move-out report per flat (MVP)** — enforced by UNIQUE(flat_id, kind). Multiple tenancies on the same flat would need a tenancies table later.
+10. **Separate test database; each test rolls back** — tests never touch dev data and always start empty.
+11. **"flats", not "properties"** — matches the product, and avoids shadowing Python's built-in `property`.

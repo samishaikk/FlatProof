@@ -1,0 +1,59 @@
+from datetime import datetime
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+class Flat(Base):
+    __tablename__ = "flats"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    address: Mapped[str] = mapped_column(String(300))
+    city: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    reports: Mapped[list["Report"]] = relationship(
+        back_populates="flat", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class Report(Base):
+    __tablename__ = "reports"
+    __table_args__ = (
+        UniqueConstraint("flat_id", "kind"),
+        CheckConstraint("kind IN ('move_in', 'move_out')", name="kind"),
+        CheckConstraint("status IN ('draft', 'signed')", name="status"),
+        CheckConstraint("(status = 'signed') = (signed_at IS NOT NULL)", name="signed_at_matches_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flat_id: Mapped[int] = mapped_column(ForeignKey("flats.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="draft", server_default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    flat: Mapped[Flat] = relationship(back_populates="reports")
+    rooms: Mapped[list["Room"]] = relationship(
+        back_populates="report",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Room.position",
+    )
+
+
+class Room(Base):
+    __tablename__ = "rooms"
+    __table_args__ = (
+        UniqueConstraint("report_id", "name"),
+        CheckConstraint("condition IN ('good', 'fair', 'damaged')", name="condition"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(60))
+    position: Mapped[int] = mapped_column(default=0, server_default="0")
+    condition: Mapped[str] = mapped_column(String(10), default="good", server_default="good")
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    report: Mapped["Report"] = relationship(back_populates="rooms")
