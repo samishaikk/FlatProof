@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,16 +23,22 @@ class Report(Base):
     __table_args__ = (
         UniqueConstraint("flat_id", "kind"),
         CheckConstraint("kind IN ('move_in', 'move_out')", name="kind"),
-        CheckConstraint("status IN ('draft', 'signed')", name="status"),
+        CheckConstraint("status IN ('draft', 'awaiting_landlord', 'signed')", name="status"),
         CheckConstraint("(status = 'signed') = (signed_at IS NOT NULL)", name="signed_at_matches_status"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     flat_id: Mapped[int] = mapped_column(ForeignKey("flats.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(10))
-    status: Mapped[str] = mapped_column(String(10), default="draft", server_default="draft")
+    status: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    tenant_name: Mapped[str | None] = mapped_column(String(100))
+    tenant_signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    landlord_name: Mapped[str | None] = mapped_column(String(100))
+    share_token: Mapped[str | None] = mapped_column(String(64), unique=True)
+    content_hash: Mapped[str | None] = mapped_column(String(64))
 
     flat: Mapped[Flat] = relationship(back_populates="reports")
     rooms: Mapped[list["Room"]] = relationship(
@@ -55,11 +62,13 @@ class Room(Base):
     position: Mapped[int] = mapped_column(default=0, server_default="0")
     condition: Mapped[str] = mapped_column(String(10), default="good", server_default="good")
     notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+
     report: Mapped["Report"] = relationship(back_populates="rooms")
     photos: Mapped[list["Photo"]] = relationship(
         back_populates="room", cascade="all, delete-orphan", passive_deletes=True, order_by="Photo.id"
     )
-    
+
+
 class Photo(Base):
     __tablename__ = "photos"
     __table_args__ = (UniqueConstraint("room_id", "sha256"),)
@@ -71,4 +80,5 @@ class Photo(Base):
     size_bytes: Mapped[int]
     sha256: Mapped[str] = mapped_column(String(64))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
     room: Mapped["Room"] = relationship(back_populates="photos")
