@@ -14,26 +14,26 @@ class OutputModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-#  input 
+# input 
 class FlatCreate(InputModel):
     name: str = Field(min_length=1, max_length=120)
     address: str = Field(min_length=1, max_length=300)
     city: str = Field(min_length=1, max_length=80)
 
-
 class ReportCreate(InputModel):
     kind: Kind
-
 
 class RoomCreate(InputModel):
     name: str = Field(min_length=1, max_length=60)
     condition: Condition = "good"
     notes: str = Field(default="", max_length=2000)
 
-
 class RoomUpdate(InputModel):
     condition: Condition | None = None
     notes: str | None = Field(default=None, max_length=2000)
+
+class SignIn(InputModel):
+    name: str = Field(min_length=2, max_length=100)
 
 
 #  output 
@@ -70,5 +70,19 @@ class RoomOut(OutputModel):
 
 class ReportOut(ReportSummary):
     flat_id: int
+    flat: FlatOut
     signed_at: datetime | None
+    tenant_name: str | None
+    tenant_signed_at: datetime | None
+    landlord_name: str | None
+    share_token: str | None
+    content_hash: str | None
     rooms: list[RoomOut]
+
+class VerifyOut(BaseModel):
+    ok: bool
+    report_matches: bool
+    stored_hash: str
+    current_hash: str
+    photos_checked: int
+    changed_photo_ids: list[int]

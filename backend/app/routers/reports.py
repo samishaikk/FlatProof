@@ -2,21 +2,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app import storage
 
+from app import storage
 from app.db import get_db
 from app.models import Report, Room
 from app.schemas import ReportOut, RoomCreate, RoomOut, RoomUpdate
 
 router = APIRouter(prefix="/api", tags=["reports"])
 
-
 def get_report_or_404(db: Session, report_id: int) -> Report:
     report = db.get(Report, report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
-
 
 def get_room_or_404(db: Session, room_id: int) -> Room:
     room = db.get(Room, room_id)
@@ -26,14 +24,13 @@ def get_room_or_404(db: Session, room_id: int) -> Room:
 
 
 def ensure_editable(report: Report) -> None:
-    if report.status == "signed":
-        raise HTTPException(status_code=409, detail="This report is signed and can't be changed")
+    if report.status != "draft":
+        raise HTTPException(status_code=409, detail="This report is locked for signing and can't be changed")
 
 
 @router.get("/reports/{report_id}", response_model=ReportOut)
 def get_report(report_id: int, db: Session = Depends(get_db)):
     return get_report_or_404(db, report_id)
-
 
 @router.post("/reports/{report_id}/rooms", response_model=RoomOut, status_code=201)
 def add_room(report_id: int, payload: RoomCreate, db: Session = Depends(get_db)):
@@ -62,7 +59,6 @@ def update_room(room_id: int, payload: RoomUpdate, db: Session = Depends(get_db)
     db.commit()
     db.refresh(room)
     return room
-
 
 @router.delete("/rooms/{room_id}", status_code=204)
 def delete_room(room_id: int, db: Session = Depends(get_db)) -> None:

@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.db import engine
-from app.routers import flats, reports, photos
+from app.routers import flats, photos, reports, signing
 
 logger = logging.getLogger(__name__)
 
@@ -13,9 +13,11 @@ app = FastAPI(title="FlatProof API", version="0.1.0")
 app.include_router(flats.router)
 app.include_router(reports.router)
 app.include_router(photos.router)
+app.include_router(signing.router)
 
 @app.get("/api/health")
 def health() -> JSONResponse:
+    """Can the API serve requests? Checks the database. Used by the frontend, Docker and monitoring."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))

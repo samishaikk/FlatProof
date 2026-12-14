@@ -9,7 +9,6 @@ from app.schemas import FlatCreate, FlatDetail, FlatOut, ReportCreate, ReportOut
 
 router = APIRouter(prefix="/api/flats", tags=["flats"])
 
-
 def get_flat_or_404(db: Session, flat_id: int) -> Flat:
     flat = db.get(Flat, flat_id)
     if flat is None:
@@ -41,11 +40,9 @@ def create_report(flat_id: int, payload: ReportCreate, db: Session = Depends(get
     get_flat_or_404(db, flat_id)
 
     if payload.kind == "move_out":
-        has_move_in = db.scalar(
-            select(Report.id).where(Report.flat_id == flat_id, Report.kind == "move_in")
-        )
-        if has_move_in is None:
-            raise HTTPException(status_code=409, detail="Create the move-in report first")
+        move_in = db.scalar(select(Report).where(Report.flat_id == flat_id, Report.kind == "move_in"))
+        if move_in is None or move_in.status != "signed":
+            raise HTTPException(status_code=409, detail="The move-in report must be signed before starting move-out")
 
     report = Report(flat_id=flat_id, kind=payload.kind)
     db.add(report)
