@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-
-import { api, KIND_LABEL } from "../api";
+import { api, KIND_LABEL, STATUS_LABEL } from "../api";
 import type { FlatDetail, Kind } from "../api";
 
 export default function FlatPage() {
@@ -34,9 +33,10 @@ export default function FlatPage() {
   if (error && !flat) return <p className="error">{error}</p>;
   if (!flat) return <p className="muted">Loading…</p>;
 
-  const kinds = flat.reports.map((r) => r.kind);
-  const canStartMoveIn = !kinds.includes("move_in");
-  const canStartMoveOut = kinds.includes("move_in") && !kinds.includes("move_out");
+  const moveIn = flat.reports.find((r) => r.kind === "move_in");
+  const hasMoveOut = flat.reports.some((r) => r.kind === "move_out");
+  const canStartMoveIn = !moveIn;
+  const canStartMoveOut = moveIn?.status === "signed" && !hasMoveOut;
 
   return (
     <div className="stack">
@@ -58,12 +58,15 @@ export default function FlatPage() {
           {flat.reports.map((r) => (
             <li key={r.id} className="row">
               <Link to={`/reports/${r.id}`}>{KIND_LABEL[r.kind]} report</Link>
-              <span className={`badge ${r.status}`}>{r.status}</span>
+              <span className={`badge ${r.status}`}>{STATUS_LABEL[r.status]}</span>
               <span className="muted">{new Date(r.created_at).toLocaleDateString()}</span>
             </li>
           ))}
         </ul>
 
+        {moveIn && moveIn.status !== "signed" && (
+          <p className="muted">The move-out report can start once both of you have signed the move-in report.</p>
+        )}
         {error && <p className="error">{error}</p>}
         <div className="row">
           {canStartMoveIn && (

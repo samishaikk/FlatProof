@@ -4,6 +4,7 @@ import HealthBadge from "./components/HealthBadge";
 import FlatPage from "./pages/FlatPage";
 import FlatsPage from "./pages/FlatsPage";
 import ReportPage from "./pages/ReportPage";
+import SignPage from "./pages/SignPage";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/" element={<FlatsPage />} />
           <Route path="/flats/:flatId" element={<FlatPage />} />
           <Route path="/reports/:reportId" element={<ReportPage />} />
+          <Route path="/sign/:token" element={<SignPage />} />
           <Route
             path="*"
             element={

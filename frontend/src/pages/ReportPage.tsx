@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-
-import { api, CONDITIONS, KIND_LABEL, photoUrl } from "../api";
+import { api, CONDITIONS, KIND_LABEL, photoUrl, STATUS_LABEL } from "../api";
 import type { Condition, Photo, Report, Room } from "../api";
+import SigningPanel from "../components/SigningPanel";
 
 const EMPTY_ROOM = { name: "", condition: "good" as Condition, notes: "" };
 const SUGGESTED_ROOMS = ["Hall", "Kitchen", "Bedroom 1", "Bedroom 2", "Bathroom", "Balcony"];
@@ -103,24 +103,27 @@ export default function ReportPage() {
   if (error && !report) return <p className="error">{error}</p>;
   if (!report) return <p className="muted">Loading…</p>;
 
-  const locked = report.status === "signed";
+  const locked = report.status !== "draft";
   const damaged = report.rooms.filter((r) => r.condition === "damaged").length;
   const photoCount = report.rooms.reduce((total, room) => total + room.photos.length, 0);
   const usedNames = new Set(report.rooms.map((r) => r.name));
 
   return (
     <div className="stack">
-      <Link to={`/flats/${report.flat_id}`}>← Back to flat</Link>
+      <Link to={`/flats/${report.flat_id}`}>← {report.flat.name}</Link>
 
       <div className="card row">
         <h1>{KIND_LABEL[report.kind]} report</h1>
-        <span className={`badge ${report.status}`}>{report.status}</span>
+        <span className={`badge ${report.status}`}>{STATUS_LABEL[report.status]}</span>
         <span className="muted">
           {report.rooms.length} rooms · {photoCount} photos · {damaged} damaged
         </span>
       </div>
 
-      {locked && <p className="muted">This report is signed. It can't be changed any more.</p>}
+      {report.status === "awaiting_landlord" && (
+        <p className="muted">Sent to the landlord for signing. To change something, reopen it in Signatures below.</p>
+      )}
+      {report.status === "signed" && <p className="muted">Signed by both sides. It can't be changed any more.</p>}
       {error && <p className="error">{error}</p>}
 
       <div className="card stack">
@@ -251,6 +254,8 @@ export default function ReportPage() {
           </div>
         </form>
       )}
+
+      <SigningPanel report={report} onChange={setReport} />
     </div>
   );
 }

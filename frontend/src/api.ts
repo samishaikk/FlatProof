@@ -1,10 +1,11 @@
 export type Kind = "move_in" | "move_out";
 export type Condition = "good" | "fair" | "damaged";
-
+export type Status = "draft" | "awaiting_landlord" | "signed";
 export type Flat = { id: number; name: string; address: string; city: string; created_at: string };
-export type ReportSummary = { id: number; kind: Kind; status: "draft" | "signed"; created_at: string };
+export type ReportSummary = { id: number; kind: Kind; status: Status; created_at: string };
 export type FlatDetail = Flat & { reports: ReportSummary[] };
 export type Photo = { id: number; original_name: string; size_bytes: number; sha256: string; uploaded_at: string };
+
 export type Room = {
   id: number;
   name: string;
@@ -13,9 +14,34 @@ export type Room = {
   notes: string;
   photos: Photo[];
 };
-export type Report = ReportSummary & { flat_id: number; signed_at: string | null; rooms: Room[] };
+
+export type Report = ReportSummary & {
+  flat_id: number;
+  flat: Flat;
+  signed_at: string | null;
+  tenant_name: string | null;
+  tenant_signed_at: string | null;
+  landlord_name: string | null;
+  share_token: string | null;
+  content_hash: string | null;
+  rooms: Room[];
+};
+
+export type Verify = {
+  ok: boolean;
+  report_matches: boolean;
+  stored_hash: string;
+  current_hash: string;
+  photos_checked: number;
+  changed_photo_ids: number[];
+};
 
 export const KIND_LABEL: Record<Kind, string> = { move_in: "Move-in", move_out: "Move-out" };
+export const STATUS_LABEL: Record<Status, string> = {
+  draft: "draft",
+  awaiting_landlord: "waiting for landlord",
+  signed: "signed",
+};
 export const CONDITIONS: Condition[] = ["good", "fair", "damaged"];
 
 export class ApiError extends Error {
@@ -79,6 +105,15 @@ export const api = {
     return request<Photo>(`/rooms/${roomId}/photos`, { method: "POST", body: form });
   },
   deletePhoto: (photoId: number) => request<void>(`/photos/${photoId}`, { method: "DELETE" }),
+
+  submitReport: (reportId: number, name: string) => request<Report>(`/reports/${reportId}/submit`, post({ name })),
+  reopenReport: (reportId: number) => request<Report>(`/reports/${reportId}/reopen`, { method: "POST" }),
+  verifyReport: (reportId: number) => request<Verify>(`/reports/${reportId}/verify`),
+
+  getShared: (token: string) => request<Report>(`/share/${encodeURIComponent(token)}`),
+  signShared: (token: string, name: string) =>
+    request<Report>(`/share/${encodeURIComponent(token)}/sign`, post({ name })),
 };
 
 export const photoUrl = (photo: Photo) => `/api/photos/${photo.id}/file`;
+export const formatDate = (value: string | null) => (value ? new Date(value).toLocaleString() : "");
