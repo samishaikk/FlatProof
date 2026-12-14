@@ -26,3 +26,11 @@
 24. **Random file names (uuid4)** — no clashes between users, and a name like "../../x" can't escape the folder.
 25. **SHA-256 of every photo** — the base for proving later that a photo wasn't swapped after signing.
 26. **Known limits for now:** photos keep their EXIF data (which can include GPS); uploads are read fully into memory (fine at 10 MB).
+27. **Report is locked as soon as the tenant signs** — the landlord must sign exactly what the tenant signed; the tenant can reopen until the landlord signs, which cancels the old link.
+28. **One SHA-256 fingerprint for the whole report** — built from rooms, conditions, notes and photo hashes as JSON with sorted keys, so the same data always gives the same hash.
+29. **Landlord's signature re-checks the fingerprint** — if anything changed in the database after the tenant signed, signing is refused.
+30. **Verify checks two things** — the fingerprint from the database, and every photo file re-hashed from disk.
+31. **Share link uses secrets.token_urlsafe(32), not the report id** — ids are guessable (1, 2, 3…); the token is 256 random bits.
+32. **Typed name + timestamp, not a legal e-signature** — it records that both sides agreed; it isn't Aadhaar eSign or a notarised document.
+33. **Autogenerate missed the CHECK constraint change** — wrote that part of the migration by hand and tested downgrade + upgrade.
+34. **Known limits:** the share token is stored as plain text and never expires; someone with full access to both the database and the disk could rewrite everything and recalculate the hash — the fix is for both sides to keep the fingerprint outside the app (PDF/WhatsApp, next steps).
