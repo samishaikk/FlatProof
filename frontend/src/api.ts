@@ -1,11 +1,11 @@
 export type Kind = "move_in" | "move_out";
 export type Condition = "good" | "fair" | "damaged";
 export type Status = "draft" | "awaiting_landlord" | "signed";
+
 export type Flat = { id: number; name: string; address: string; city: string; created_at: string };
 export type ReportSummary = { id: number; kind: Kind; status: Status; created_at: string };
 export type FlatDetail = Flat & { reports: ReportSummary[] };
 export type Photo = { id: number; original_name: string; size_bytes: number; sha256: string; uploaded_at: string };
-
 export type Room = {
   id: number;
   name: string;
@@ -14,7 +14,6 @@ export type Room = {
   notes: string;
   photos: Photo[];
 };
-
 export type Report = ReportSummary & {
   flat_id: number;
   flat: Flat;
@@ -26,7 +25,6 @@ export type Report = ReportSummary & {
   content_hash: string | null;
   rooms: Room[];
 };
-
 export type Verify = {
   ok: boolean;
   report_matches: boolean;
@@ -34,6 +32,14 @@ export type Verify = {
   current_hash: string;
   photos_checked: number;
   changed_photo_ids: number[];
+};
+export type ComparisonRow = { name: string; move_in: Room | null; move_out: Room | null; got_worse: boolean };
+export type Comparison = {
+  flat: Flat;
+  move_in: ReportSummary;
+  move_out: ReportSummary;
+  rows: ComparisonRow[];
+  rooms_worse: number;
 };
 
 export const KIND_LABEL: Record<Kind, string> = { move_in: "Move-in", move_out: "Move-out" };
@@ -89,6 +95,7 @@ export const api = {
   listFlats: () => request<Flat[]>("/flats"),
   createFlat: (body: { name: string; address: string; city: string }) => request<Flat>("/flats", post(body)),
   getFlat: (id: number) => request<FlatDetail>(`/flats/${id}`),
+  getComparison: (flatId: number) => request<Comparison>(`/flats/${flatId}/comparison`),
 
   createReport: (flatId: number, kind: Kind) => request<Report>(`/flats/${flatId}/reports`, post({ kind })),
   getReport: (id: number) => request<Report>(`/reports/${id}`),

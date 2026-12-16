@@ -14,7 +14,7 @@ class OutputModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# input 
+#  input 
 class FlatCreate(InputModel):
     name: str = Field(min_length=1, max_length=120)
     address: str = Field(min_length=1, max_length=300)
@@ -36,7 +36,7 @@ class SignIn(InputModel):
     name: str = Field(min_length=2, max_length=100)
 
 
-#  output 
+# output 
 class FlatOut(OutputModel):
     id: int
     name: str
@@ -86,3 +86,17 @@ class VerifyOut(BaseModel):
     current_hash: str
     photos_checked: int
     changed_photo_ids: list[int]
+
+class ComparisonRow(BaseModel):
+    name: str
+    move_in: RoomOut | None
+    move_out: RoomOut | None
+    got_worse: bool
+
+
+class ComparisonOut(BaseModel):
+    flat: FlatOut
+    move_in: ReportSummary
+    move_out: ReportSummary
+    rows: list[ComparisonRow]
+    rooms_worse: int

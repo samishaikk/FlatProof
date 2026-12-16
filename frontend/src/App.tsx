@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router";
 
 import HealthBadge from "./components/HealthBadge";
+import ComparePage from "./pages/ComparePage";
 import FlatPage from "./pages/FlatPage";
 import FlatsPage from "./pages/FlatsPage";
 import ReportPage from "./pages/ReportPage";
@@ -20,6 +21,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<FlatsPage />} />
           <Route path="/flats/:flatId" element={<FlatPage />} />
+          <Route path="/flats/:flatId/compare" element={<ComparePage />} />
           <Route path="/reports/:reportId" element={<ReportPage />} />
           <Route path="/sign/:token" element={<SignPage />} />
           <Route

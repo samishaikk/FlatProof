@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Flat, Report
+from app.models import Flat, Report, Room
 from app.schemas import FlatCreate, FlatDetail, FlatOut, ReportCreate, ReportOut
 
 router = APIRouter(prefix="/api/flats", tags=["flats"])
@@ -38,13 +38,14 @@ def get_flat(flat_id: int, db: Session = Depends(get_db)):
 @router.post("/{flat_id}/reports", response_model=ReportOut, status_code=201)
 def create_report(flat_id: int, payload: ReportCreate, db: Session = Depends(get_db)):
     get_flat_or_404(db, flat_id)
+    report = Report(flat_id=flat_id, kind=payload.kind)
 
     if payload.kind == "move_out":
         move_in = db.scalar(select(Report).where(Report.flat_id == flat_id, Report.kind == "move_in"))
         if move_in is None or move_in.status != "signed":
             raise HTTPException(status_code=409, detail="The move-in report must be signed before starting move-out")
+        report.rooms = [Room(name=room.name, position=room.position) for room in move_in.rooms]
 
-    report = Report(flat_id=flat_id, kind=payload.kind)
     db.add(report)
     try:
         db.commit()

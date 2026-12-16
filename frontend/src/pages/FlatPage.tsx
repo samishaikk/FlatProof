@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+
 import { api, KIND_LABEL, STATUS_LABEL } from "../api";
 import type { FlatDetail, Kind } from "../api";
 
@@ -37,6 +38,7 @@ export default function FlatPage() {
   const hasMoveOut = flat.reports.some((r) => r.kind === "move_out");
   const canStartMoveIn = !moveIn;
   const canStartMoveOut = moveIn?.status === "signed" && !hasMoveOut;
+  const canCompare = moveIn !== undefined && hasMoveOut;
 
   return (
     <div className="stack">
@@ -78,6 +80,11 @@ export default function FlatPage() {
             <button disabled={busy} onClick={() => void startReport("move_out")}>
               Start move-out report
             </button>
+          )}
+          {canCompare && (
+            <Link className="button secondary" to={`/flats/${flat.id}/compare`}>
+              Compare move-in and move-out
+            </Link>
           )}
         </div>
       </div>

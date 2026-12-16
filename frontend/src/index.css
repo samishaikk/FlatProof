@@ -81,3 +81,10 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .health { font-size: 0.85rem; }
 .health.ok { color: #166534; background: none; border: none; padding: 0; }
 .health.bad { color: #b42318; }
+
+.compare-row.worse { border-color: #fca5a5; background: #fffafa; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.compare-side { display: grid; gap: 0.5rem; align-content: start; }
+@media (max-width: 600px) {
+  .compare-grid { grid-template-columns: 1fr; }
+}

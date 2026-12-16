@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { api, formatDate } from "../api";
+import { api, formatDate, KIND_LABEL } from "../api";
 import type { Report, Verify } from "../api";
 
 type Props = { report: Report; onChange: (report: Report) => void };
@@ -13,7 +13,8 @@ export default function SigningPanel({ report, onChange }: Props) {
   const [verify, setVerify] = useState<Verify | null>(null);
 
   const shareLink = report.share_token ? `${window.location.origin}/sign/${report.share_token}` : "";
-  const whatsappText = `Please check and sign the move-in report for ${report.flat.name}: ${shareLink}`;
+  const reportName = `${KIND_LABEL[report.kind].toLowerCase()} report`;
+  const whatsappText = `Please check and sign the ${reportName} for ${report.flat.name}: ${shareLink}`;
 
   async function run(action: () => Promise<Report>) {
     setBusy(true);
