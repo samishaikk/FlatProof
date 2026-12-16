@@ -34,3 +34,8 @@
 32. **Typed name + timestamp, not a legal e-signature** — it records that both sides agreed; it isn't Aadhaar eSign or a notarised document.
 33. **Autogenerate missed the CHECK constraint change** — wrote that part of the migration by hand and tested downgrade + upgrade.
 34. **Known limits:** the share token is stored as plain text and never expires; someone with full access to both the database and the disk could rewrite everything and recalculate the hash — the fix is for both sides to keep the fingerprint outside the app (PDF/WhatsApp, next steps).
+35. **Move-out starts with the move-in's rooms** — same names and order, so every room has something to compare against; the tenant can still add or remove rooms.
+36. **Rooms are matched by name** — rooms that exist in only one report are still shown, marked "Not in this report". Names are case-sensitive ("kitchen" ≠ "Kitchen"), a known limit.
+37. **"Got worse" uses a rank (good 0, fair 1, damaged 2)** — comparing the words alphabetically would give wrong answers.
+38. **Comparison is calculated on each request, not stored** — it's cheap (a few rooms) and always matches the current reports.
+39. **No automatic image comparison** — photos taken months apart differ in light and angle, so a pixel diff would flag everything; the app puts the evidence side by side and people decide.
