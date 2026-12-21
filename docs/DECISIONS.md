@@ -39,3 +39,12 @@
 37. **"Got worse" uses a rank (good 0, fair 1, damaged 2)** — comparing the words alphabetically would give wrong answers.
 38. **Comparison is calculated on each request, not stored** — it's cheap (a few rooms) and always matches the current reports.
 39. **No automatic image comparison** — photos taken months apart differ in light and angle, so a pixel diff would flag everything; the app puts the evidence side by side and people decide.
+40. **No deduction without evidence** — each one must point to a move-out room that is worse than at move-in, and to a photo of that same room. Checked in the backend; the UI only offers valid choices.
+41. **Deductions start only after both sides sign the move-out** — the condition must be agreed before money is discussed.
+42. **Deductions are not part of the report fingerprint** — they're a negotiation that happens after signing; the signed evidence they point to stays locked.
+43. **Tenant answers each deduction once; a dispute needs a reason** — the landlord can only withdraw deductions that haven't been answered.
+44. **Refund = deposit − accepted deductions** — disputed amounts are shown but not taken; the app records the disagreement, it doesn't settle it.
+45. **Money as whole rupees (integer), never float** — floats round wrongly; deposits don't use paise.
+46. **"Got worse" rule lives in one function** — used by both the comparison page and deductions, so they can never disagree.
+47. **Autogenerate again missed a CHECK** — a new CHECK on an existing table (flats.deposit_amount) was added to the migration by hand.
+48. **Known limits:** deposit can't be edited after creating a flat; disputes are recorded, not resolved; anyone with the move-out link can propose deductions (no login yet).
