@@ -1,8 +1,16 @@
 export type Kind = "move_in" | "move_out";
 export type Condition = "good" | "fair" | "damaged";
 export type Status = "draft" | "awaiting_landlord" | "signed";
+export type DeductionStatus = "proposed" | "accepted" | "disputed";
 
-export type Flat = { id: number; name: string; address: string; city: string; created_at: string };
+export type Flat = {
+  id: number;
+  name: string;
+  address: string;
+  city: string;
+  deposit_amount: number | null;
+  created_at: string;
+};
 export type ReportSummary = { id: number; kind: Kind; status: Status; created_at: string };
 export type FlatDetail = Flat & { reports: ReportSummary[] };
 export type Photo = { id: number; original_name: string; size_bytes: number; sha256: string; uploaded_at: string };
@@ -40,6 +48,28 @@ export type Comparison = {
   move_out: ReportSummary;
   rows: ComparisonRow[];
   rooms_worse: number;
+};
+export type Deduction = {
+  id: number;
+  room_id: number;
+  room_name: string;
+  photo_id: number;
+  description: string;
+  amount: number;
+  status: DeductionStatus;
+  tenant_comment: string;
+  created_at: string;
+};
+export type Settlement = {
+  flat: Flat;
+  move_out_report_id: number;
+  deposit_amount: number | null;
+  deductions: Deduction[];
+  worse_rooms: Room[];
+  total_proposed: number;
+  total_accepted: number;
+  total_disputed: number;
+  refund: number | null;
 };
 
 export const KIND_LABEL: Record<Kind, string> = { move_in: "Move-in", move_out: "Move-out" };
@@ -93,9 +123,11 @@ const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.strin
 
 export const api = {
   listFlats: () => request<Flat[]>("/flats"),
-  createFlat: (body: { name: string; address: string; city: string }) => request<Flat>("/flats", post(body)),
+  createFlat: (body: { name: string; address: string; city: string; deposit_amount: number | null }) =>
+    request<Flat>("/flats", post(body)),
   getFlat: (id: number) => request<FlatDetail>(`/flats/${id}`),
   getComparison: (flatId: number) => request<Comparison>(`/flats/${flatId}/comparison`),
+  getSettlement: (flatId: number) => request<Settlement>(`/flats/${flatId}/settlement`),
 
   createReport: (flatId: number, kind: Kind) => request<Report>(`/flats/${flatId}/reports`, post({ kind })),
   getReport: (id: number) => request<Report>(`/reports/${id}`),
@@ -120,7 +152,18 @@ export const api = {
   getShared: (token: string) => request<Report>(`/share/${encodeURIComponent(token)}`),
   signShared: (token: string, name: string) =>
     request<Report>(`/share/${encodeURIComponent(token)}/sign`, post({ name })),
+
+  getSharedSettlement: (token: string) => request<Settlement>(`/share/${encodeURIComponent(token)}/settlement`),
+  proposeDeduction: (
+    token: string,
+    body: { room_id: number; photo_id: number; description: string; amount: number },
+  ) => request<Deduction>(`/share/${encodeURIComponent(token)}/deductions`, post(body)),
+  withdrawDeduction: (token: string, deductionId: number) =>
+    request<void>(`/share/${encodeURIComponent(token)}/deductions/${deductionId}`, { method: "DELETE" }),
+  respondToDeduction: (deductionId: number, decision: "accepted" | "disputed", comment: string) =>
+    request<Deduction>(`/deductions/${deductionId}/respond`, post({ decision, comment })),
 };
 
-export const photoUrl = (photo: Photo) => `/api/photos/${photo.id}/file`;
+export const photoUrl = (photo: { id: number }) => `/api/photos/${photo.id}/file`;
 export const formatDate = (value: string | null) => (value ? new Date(value).toLocaleString() : "");
+export const formatRupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;

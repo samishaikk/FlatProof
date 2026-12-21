@@ -88,3 +88,20 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 600px) {
   .compare-grid { grid-template-columns: 1fr; }
 }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
+.refund { color: #166534; font-size: 1.25rem; }
+
+.badge.proposed { background: #dbeafe; color: #1e40af; }
+.badge.accepted { background: #dcfce7; color: #166534; }
+.badge.disputed { background: #fee2e2; color: #991b1b; }
+
+.deduction {
+  display: grid; grid-template-columns: 120px 1fr; gap: 0.75rem;
+  padding: 0.75rem; border: 1px solid #e4e7eb; border-radius: 6px;
+}
+.deduction img { display: block; width: 120px; height: 120px; object-fit: cover; border-radius: 6px; }
+
+.photo-pick { padding: 0; background: none; border: 3px solid transparent; border-radius: 8px; }
+.photo-pick img { display: block; width: 120px; height: 120px; object-fit: cover; border-radius: 6px; }
+.photo-pick.selected { border-color: #2563eb; }

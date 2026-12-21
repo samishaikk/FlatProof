@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { api } from "../api";
 import type { Flat } from "../api";
 
-const EMPTY_FORM = { name: "", address: "", city: "Hyderabad" };
+const EMPTY_FORM = { name: "", address: "", city: "Hyderabad", deposit: "" };
 
 export default function FlatsPage() {
   const navigate = useNavigate();
@@ -24,7 +24,12 @@ export default function FlatsPage() {
     setSaving(true);
     setError(null);
     try {
-      const flat = await api.createFlat(form);
+      const flat = await api.createFlat({
+        name: form.name,
+        address: form.address,
+        city: form.city,
+        deposit_amount: form.deposit === "" ? null : Number(form.deposit),
+      });
       navigate(`/flats/${flat.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -71,6 +76,17 @@ export default function FlatsPage() {
             onChange={(e) => setForm({ ...form, city: e.target.value })}
             maxLength={80}
             required
+          />
+        </label>
+        <label>
+          Security deposit (₹, optional)
+          <input
+            type="number"
+            value={form.deposit}
+            onChange={(e) => setForm({ ...form, deposit: e.target.value })}
+            min={0}
+            step={1}
+            placeholder="30000"
           />
         </label>
         {error && <p className="error">{error}</p>}

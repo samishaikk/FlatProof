@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { api, KIND_LABEL, STATUS_LABEL } from "../api";
+import { api, formatRupees, KIND_LABEL, STATUS_LABEL } from "../api";
 import type { FlatDetail, Kind } from "../api";
 
 export default function FlatPage() {
@@ -35,20 +35,22 @@ export default function FlatPage() {
   if (!flat) return <p className="muted">Loading…</p>;
 
   const moveIn = flat.reports.find((r) => r.kind === "move_in");
-  const hasMoveOut = flat.reports.some((r) => r.kind === "move_out");
+  const moveOut = flat.reports.find((r) => r.kind === "move_out");
   const canStartMoveIn = !moveIn;
-  const canStartMoveOut = moveIn?.status === "signed" && !hasMoveOut;
-  const canCompare = moveIn !== undefined && hasMoveOut;
+  const canStartMoveOut = moveIn?.status === "signed" && !moveOut;
+  const canCompare = moveIn !== undefined && moveOut !== undefined;
+  const canSettle = moveOut?.status === "signed";
 
   return (
     <div className="stack">
       <Link to="/">← All flats</Link>
 
-      <div className="card">
+      <div className="card stack">
         <h1>{flat.name}</h1>
         <p className="muted">
           {flat.address}, {flat.city}
         </p>
+        {flat.deposit_amount !== null && <p>Security deposit: {formatRupees(flat.deposit_amount)}</p>}
       </div>
 
       <div className="card stack">
@@ -84,6 +86,11 @@ export default function FlatPage() {
           {canCompare && (
             <Link className="button secondary" to={`/flats/${flat.id}/compare`}>
               Compare move-in and move-out
+            </Link>
+          )}
+          {canSettle && (
+            <Link className="button secondary" to={`/flats/${flat.id}/settlement`}>
+              Deductions and refund
             </Link>
           )}
         </div>

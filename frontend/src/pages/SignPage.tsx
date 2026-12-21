@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { api, formatDate, KIND_LABEL } from "../api";
 import type { Report } from "../api";
@@ -35,6 +35,8 @@ export default function SignPage() {
   if (error && !report) return <p className="error">{error}</p>;
   if (!report) return <p className="muted">Loading…</p>;
 
+  const canListDeductions = report.kind === "move_out" && report.status === "signed";
+
   return (
     <div className="stack">
       <div className="card stack">
@@ -52,9 +54,18 @@ export default function SignPage() {
       <ReadOnlyRooms rooms={report.rooms} />
 
       {report.status === "signed" ? (
-        <p className="card ok">
-          ✓ Signed by {report.landlord_name} on {formatDate(report.signed_at)}. Keep this link as your copy.
-        </p>
+        <div className="card stack">
+          <p className="ok">
+            ✓ Signed by {report.landlord_name} on {formatDate(report.signed_at)}. Keep this link as your copy.
+          </p>
+          {canListDeductions && (
+            <div>
+              <Link className="button" to={`/sign/${token}/deductions`}>
+                Next: deductions from the deposit →
+              </Link>
+            </div>
+          )}
+        </div>
       ) : (
         <form
           className="card stack"
