@@ -4,15 +4,16 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from app import storage
+from app.auth import get_current_user
 from app.db import get_db
 from app.hashing import file_sha256, report_hash
-from app.models import Report
+from app.models import Report, User
 from app.routers.reports import get_report_or_404
 from app.schemas import ReportOut, SignIn, VerifyOut
 
 router = APIRouter(prefix="/api", tags=["signing"])
-
 
 def get_report_by_token_or_404(db: Session, token: str) -> Report:
     report = db.scalar(select(Report).where(Report.share_token == token))
@@ -21,10 +22,12 @@ def get_report_by_token_or_404(db: Session, token: str) -> Report:
     return report
 
 
-#  tenant 
+# tenant (logged in) 
 @router.post("/reports/{report_id}/submit", response_model=ReportOut)
-def submit_for_signing(report_id: int, payload: SignIn, db: Session = Depends(get_db)):
-    report = get_report_or_404(db, report_id)
+def submit_for_signing(
+    report_id: int, payload: SignIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    report = get_report_or_404(db, report_id, user)
     if report.status != "draft":
         raise HTTPException(status_code=409, detail="Only a draft report can be sent for signing")
     if not report.rooms:
@@ -41,8 +44,8 @@ def submit_for_signing(report_id: int, payload: SignIn, db: Session = Depends(ge
 
 
 @router.post("/reports/{report_id}/reopen", response_model=ReportOut)
-def reopen_report(report_id: int, db: Session = Depends(get_db)):
-    report = get_report_or_404(db, report_id)
+def reopen_report(report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    report = get_report_or_404(db, report_id, user)
     if report.status != "awaiting_landlord":
         raise HTTPException(status_code=409, detail="Only a report waiting for the landlord can be reopened")
 
@@ -56,32 +59,9 @@ def reopen_report(report_id: int, db: Session = Depends(get_db)):
     return report
 
 
-# landlord (through the link) 
-@router.get("/share/{token}", response_model=ReportOut)
-def get_shared_report(token: str, db: Session = Depends(get_db)):
-    return get_report_by_token_or_404(db, token)
-
-@router.post("/share/{token}/sign", response_model=ReportOut)
-def landlord_sign(token: str, payload: SignIn, db: Session = Depends(get_db)):
-    report = get_report_by_token_or_404(db, token)
-    if report.status != "awaiting_landlord":
-        raise HTTPException(status_code=409, detail="This report is not waiting for a signature")
-    if report_hash(report) != report.content_hash:
-        raise HTTPException(
-            status_code=409, detail="The report changed after the tenant signed it. Ask the tenant for a new link."
-        )
-
-    report.status = "signed"
-    report.landlord_name = payload.name
-    report.signed_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(report)
-    return report
-
-
 @router.get("/reports/{report_id}/verify", response_model=VerifyOut)
-def verify_report(report_id: int, db: Session = Depends(get_db)):
-    report = get_report_or_404(db, report_id)
+def verify_report(report_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    report = get_report_or_404(db, report_id, user)
     if report.content_hash is None:
         raise HTTPException(status_code=409, detail="This report hasn't been signed yet")
 
@@ -104,3 +84,27 @@ def verify_report(report_id: int, db: Session = Depends(get_db)):
         photos_checked=photos_checked,
         changed_photo_ids=changed_photo_ids,
     )
+
+
+# landlord (through the link, no login) 
+@router.get("/share/{token}", response_model=ReportOut)
+def get_shared_report(token: str, db: Session = Depends(get_db)):
+    return get_report_by_token_or_404(db, token)
+
+
+@router.post("/share/{token}/sign", response_model=ReportOut)
+def landlord_sign(token: str, payload: SignIn, db: Session = Depends(get_db)):
+    report = get_report_by_token_or_404(db, token)
+    if report.status != "awaiting_landlord":
+        raise HTTPException(status_code=409, detail="This report is not waiting for a signature")
+    if report_hash(report) != report.content_hash:
+        raise HTTPException(
+            status_code=409, detail="The report changed after the tenant signed it. Ask the tenant for a new link."
+        )
+
+    report.status = "signed"
+    report.landlord_name = payload.name
+    report.signed_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(report)
+    return report

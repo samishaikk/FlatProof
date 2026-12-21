@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.db import get_db
-from app.models import Deduction, Flat, Report, Room
+from app.models import Deduction, Flat, Report, Room, User
 from app.routers.comparison import got_worse, matching_move_in_room
 from app.routers.flats import get_flat_or_404
 from app.routers.signing import get_report_by_token_or_404
@@ -55,16 +56,21 @@ def build_settlement(flat: Flat) -> SettlementOut:
     )
 
 
-# tenant 
+#  tenant (logged in) 
 @router.get("/flats/{flat_id}/settlement", response_model=SettlementOut)
-def tenant_settlement(flat_id: int, db: Session = Depends(get_db)):
-    return build_settlement(get_flat_or_404(db, flat_id))
+def tenant_settlement(flat_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return build_settlement(get_flat_or_404(db, flat_id, user))
 
 
 @router.post("/deductions/{deduction_id}/respond", response_model=DeductionOut)
-def respond_to_deduction(deduction_id: int, payload: DeductionResponse, db: Session = Depends(get_db)):
+def respond_to_deduction(
+    deduction_id: int,
+    payload: DeductionResponse,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     deduction = db.get(Deduction, deduction_id)
-    if deduction is None:
+    if deduction is None or deduction.report.flat.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Deduction not found")
     if deduction.status != "proposed":
         raise HTTPException(status_code=409, detail="You already answered this deduction")
@@ -110,7 +116,6 @@ def propose_deduction(token: str, payload: DeductionCreate, db: Session = Depend
     db.commit()
     db.refresh(deduction)
     return deduction
-
 
 @router.delete("/share/{token}/deductions/{deduction_id}", status_code=204)
 def withdraw_deduction(token: str, deduction_id: int, db: Session = Depends(get_db)) -> None:

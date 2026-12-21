@@ -3,10 +3,15 @@ from datetime import datetime, timezone
 import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
-from app.models import Flat, Report, Room
+
+from app.models import Flat, Report, Room, User
+
 
 def make_flat(db):
-    flat = Flat(name="2BHK Madhapur", address="Flat 302, Example Residency", city="Hyderabad")
+    owner = User(email="owner@example.com", password_hash="not-a-real-hash")
+    db.add(owner)
+    db.flush()
+    flat = Flat(owner_id=owner.id, name="2BHK Madhapur", address="Flat 302, Example Residency", city="Hyderabad")
     db.add(flat)
     db.flush()
     return flat
@@ -24,7 +29,7 @@ def test_flat_with_move_in_report_and_rooms_saves(db):
 
     saved = db.get(Report, report.id)
     assert saved.flat.city == "Hyderabad"
-    assert [room.name for room in saved.rooms] == ["Hall", "Kitchen"]  
+    assert [room.name for room in saved.rooms] == ["Hall", "Kitchen"]  # ordered by position
     assert saved.rooms[0].condition == "good"  # default
 
 
@@ -34,6 +39,7 @@ def test_new_report_is_draft(db):
     db.flush()
     assert report.status == "draft"
     assert report.signed_at is None
+
 
 def test_second_move_in_report_for_same_flat_is_rejected(db):
     flat = make_flat(db)

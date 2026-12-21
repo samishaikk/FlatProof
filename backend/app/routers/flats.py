@@ -3,22 +3,23 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.db import get_db
-from app.models import Flat, Report, Room
+from app.models import Flat, Report, Room, User
 from app.schemas import FlatCreate, FlatDetail, FlatOut, ReportCreate, ReportOut
 
 router = APIRouter(prefix="/api/flats", tags=["flats"])
 
-def get_flat_or_404(db: Session, flat_id: int) -> Flat:
+def get_flat_or_404(db: Session, flat_id: int, user: User) -> Flat:
     flat = db.get(Flat, flat_id)
-    if flat is None:
+    if flat is None or flat.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Flat not found")
     return flat
 
 
 @router.post("", response_model=FlatOut, status_code=201)
-def create_flat(payload: FlatCreate, db: Session = Depends(get_db)):
-    flat = Flat(**payload.model_dump())
+def create_flat(payload: FlatCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    flat = Flat(owner_id=user.id, **payload.model_dump())
     db.add(flat)
     db.commit()
     db.refresh(flat)
@@ -26,18 +27,20 @@ def create_flat(payload: FlatCreate, db: Session = Depends(get_db)):
 
 
 @router.get("", response_model=list[FlatOut])
-def list_flats(db: Session = Depends(get_db)):
-    return db.scalars(select(Flat).order_by(Flat.id.desc())).all()
+def list_flats(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return db.scalars(select(Flat).where(Flat.owner_id == user.id).order_by(Flat.id.desc())).all()
 
 
 @router.get("/{flat_id}", response_model=FlatDetail)
-def get_flat(flat_id: int, db: Session = Depends(get_db)):
-    return get_flat_or_404(db, flat_id)
+def get_flat(flat_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return get_flat_or_404(db, flat_id, user)
 
 
 @router.post("/{flat_id}/reports", response_model=ReportOut, status_code=201)
-def create_report(flat_id: int, payload: ReportCreate, db: Session = Depends(get_db)):
-    get_flat_or_404(db, flat_id)
+def create_report(
+    flat_id: int, payload: ReportCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    get_flat_or_404(db, flat_id, user)
     report = Report(flat_id=flat_id, kind=payload.kind)
 
     if payload.kind == "move_out":

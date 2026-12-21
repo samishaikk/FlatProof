@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 Kind = Literal["move_in", "move_out"]
 Condition = Literal["good", "fair", "damaged"]
@@ -9,9 +9,28 @@ Condition = Literal["good", "fair", "damaged"]
 class InputModel(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
+class AuthInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
 class OutputModel(BaseModel):
     # lets pydantic read SQLAlchemy objects directly
     model_config = ConfigDict(from_attributes=True)
+
+
+#  auth input 
+class SignupIn(AuthInput):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+class LoginIn(AuthInput):
+    email: EmailStr
+    password: str = Field(max_length=128)
+
+class EmailIn(AuthInput):
+    email: EmailStr
+
+class TokenIn(AuthInput):
+    token: str = Field(min_length=10, max_length=200)
 
 
 # input 
@@ -45,9 +64,14 @@ class DeductionCreate(InputModel):
 class DeductionResponse(InputModel):
     decision: Literal["accepted", "disputed"]
     comment: str = Field(default="", max_length=1000)
-    
 
-# output 
+
+#  output 
+class UserOut(OutputModel):
+    id: int
+    email: str
+    email_verified_at: datetime | None
+
 class FlatOut(OutputModel):
     id: int
     name: str
@@ -98,7 +122,6 @@ class VerifyOut(BaseModel):
     current_hash: str
     photos_checked: int
     changed_photo_ids: list[int]
-
 
 class ComparisonRow(BaseModel):
     name: str

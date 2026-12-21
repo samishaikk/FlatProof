@@ -1,14 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth import get_current_user
 from app.db import get_db
-from app.models import Room
+from app.models import Room, User
 from app.routers.flats import get_flat_or_404
 from app.schemas import ComparisonOut, ComparisonRow, FlatOut, ReportSummary, RoomOut
 
 router = APIRouter(prefix="/api", tags=["comparison"])
 
-# higher number i.e, worse condition
+# higher number means worse condition
 CONDITION_RANK = {"good": 0, "fair": 1, "damaged": 2}
 
 def got_worse(before: Room | None, after: Room | None) -> bool:
@@ -17,6 +18,7 @@ def got_worse(before: Room | None, after: Room | None) -> bool:
     return CONDITION_RANK[after.condition] > CONDITION_RANK[before.condition]
 
 def matching_move_in_room(room: Room) -> Room | None:
+    """The room with the same name in the flat's move-in report."""
     move_in = next((r for r in room.report.flat.reports if r.kind == "move_in"), None)
     if move_in is None:
         return None
@@ -32,8 +34,8 @@ def make_row(name: str, before: Room | None, after: Room | None) -> ComparisonRo
 
 
 @router.get("/flats/{flat_id}/comparison", response_model=ComparisonOut)
-def compare_reports(flat_id: int, db: Session = Depends(get_db)):
-    flat = get_flat_or_404(db, flat_id)
+def compare_reports(flat_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    flat = get_flat_or_404(db, flat_id, user)
     move_in = next((r for r in flat.reports if r.kind == "move_in"), None)
     move_out = next((r for r in flat.reports if r.kind == "move_out"), None)
     if move_in is None or move_out is None:
