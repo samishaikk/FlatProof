@@ -7,16 +7,19 @@ from app.db import Base
 
 class Flat(Base):
     __tablename__ = "flats"
+    __table_args__ = (CheckConstraint("deposit_amount >= 0", name="deposit_amount_not_negative"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     address: Mapped[str] = mapped_column(String(300))
     city: Mapped[str] = mapped_column(String(80))
+    deposit_amount: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     reports: Mapped[list["Report"]] = relationship(
         back_populates="flat", cascade="all, delete-orphan", passive_deletes=True, order_by="Report.id"
     )
+
 
 class Report(Base):
     __tablename__ = "reports"
@@ -46,6 +49,9 @@ class Report(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="Room.position",
+    )
+    deductions: Mapped[list["Deduction"]] = relationship(
+        back_populates="report", cascade="all, delete-orphan", passive_deletes=True, order_by="Deduction.id"
     )
 
 
@@ -82,3 +88,28 @@ class Photo(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     room: Mapped["Room"] = relationship(back_populates="photos")
+
+class Deduction(Base):
+    __tablename__ = "deductions"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("status IN ('proposed', 'accepted', 'disputed')", name="status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    room_id: Mapped[int] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"))
+    photo_id: Mapped[int] = mapped_column(ForeignKey("photos.id", ondelete="CASCADE"))
+    description: Mapped[str] = mapped_column(String(200))
+    amount: Mapped[int]
+    status: Mapped[str] = mapped_column(String(10), default="proposed", server_default="proposed")
+    tenant_comment: Mapped[str] = mapped_column(Text, default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    report: Mapped["Report"] = relationship(back_populates="deductions")
+    room: Mapped["Room"] = relationship()
+    photo: Mapped["Photo"] = relationship()
+
+    @property
+    def room_name(self) -> str:
+        return self.room.name
