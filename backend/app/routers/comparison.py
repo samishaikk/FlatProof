@@ -8,20 +8,26 @@ from app.schemas import ComparisonOut, ComparisonRow, FlatOut, ReportSummary, Ro
 
 router = APIRouter(prefix="/api", tags=["comparison"])
 
-# higher number which means worse condition
+# higher number i.e, worse condition
 CONDITION_RANK = {"good": 0, "fair": 1, "damaged": 2}
 
+def got_worse(before: Room | None, after: Room | None) -> bool:
+    if before is None or after is None:
+        return False
+    return CONDITION_RANK[after.condition] > CONDITION_RANK[before.condition]
+
+def matching_move_in_room(room: Room) -> Room | None:
+    move_in = next((r for r in room.report.flat.reports if r.kind == "move_in"), None)
+    if move_in is None:
+        return None
+    return next((r for r in move_in.rooms if r.name == room.name), None)
+
 def make_row(name: str, before: Room | None, after: Room | None) -> ComparisonRow:
-    got_worse = (
-        before is not None
-        and after is not None
-        and CONDITION_RANK[after.condition] > CONDITION_RANK[before.condition]
-    )
     return ComparisonRow(
         name=name,
         move_in=RoomOut.model_validate(before) if before else None,
         move_out=RoomOut.model_validate(after) if after else None,
-        got_worse=got_worse,
+        got_worse=got_worse(before, after),
     )
 
 
@@ -37,7 +43,7 @@ def compare_reports(flat_id: int, db: Session = Depends(get_db)):
     rows = []
     for room in move_in.rooms:
         rows.append(make_row(room.name, room, move_out_rooms.pop(room.name, None)))
-    for room in move_out_rooms.values():  
+    for room in move_out_rooms.values():  # rooms that were only added at move-out
         rows.append(make_row(room.name, None, room))
 
     return ComparisonOut(
