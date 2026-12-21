@@ -2,9 +2,9 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: flatproof
       POSTGRES_USER: flatproof
       POSTGRES_PASSWORD: localdev
+      POSTGRES_DB: flatproof
     ports:
       - "5434:5432"
     volumes:
@@ -12,8 +12,14 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U flatproof -d flatproof"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"  
+      - "8025:8025"   
 
 volumes:
   pgdata:
