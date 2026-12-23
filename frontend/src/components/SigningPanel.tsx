@@ -1,26 +1,25 @@
 import { useState } from "react";
 
-import { api, formatDate, KIND_LABEL } from "../api";
+import { api, formatDate } from "../api";
 import type { Report, Verify } from "../api";
 
 type Props = { report: Report; onChange: (report: Report) => void };
 
 export default function SigningPanel({ report, onChange }: Props) {
   const [name, setName] = useState("");
+  const [landlordEmail, setLandlordEmail] = useState(report.landlord_email ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [verify, setVerify] = useState<Verify | null>(null);
 
-  const shareLink = report.share_token ? `${window.location.origin}/sign/${report.share_token}` : "";
-  const reportName = `${KIND_LABEL[report.kind].toLowerCase()} report`;
-  const whatsappText = `Please check and sign the ${reportName} for ${report.flat.name}: ${shareLink}`;
-
-  async function run(action: () => Promise<Report>) {
+  async function run(action: () => Promise<Report>, doneMessage: string | null = null) {
     setBusy(true);
     setError(null);
+    setMessage(null);
     try {
       onChange(await action());
+      setMessage(doneMessage);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -40,35 +39,52 @@ export default function SigningPanel({ report, onChange }: Props) {
     }
   }
 
-  async function copyLink() {
-    await navigator.clipboard.writeText(shareLink);
-    setCopied(true);
-  }
+  const resendButton = (
+    <button
+      type="button"
+      className="secondary"
+      disabled={busy}
+      onClick={() => void run(() => api.resendLink(report.id), `New link sent to ${report.landlord_email}`)}
+    >
+      Send a new link
+    </button>
+  );
 
   return (
     <div className="card stack">
       <h2>Signatures</h2>
       {error && <p className="error">{error}</p>}
+      {message && <p className="ok">{message}</p>}
 
       {report.status === "draft" && (
         <form
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => api.submitReport(report.id, name));
+            void run(() => api.submitReport(report.id, name, landlordEmail));
           }}
         >
           <p className="muted">
-            When every room has photos and notes, sign it and send the link to your landlord. After this the report
-            is locked. You can reopen it until the landlord signs.
+            When every room has photos and notes, sign it. We email your landlord a private link to check and sign.
+            After this the report is locked. You can reopen it until the landlord signs.
           </p>
           <label>
             Your full name
             <input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={100} required />
           </label>
+          <label>
+            Landlord's email
+            <input
+              type="email"
+              value={landlordEmail}
+              onChange={(e) => setLandlordEmail(e.target.value)}
+              maxLength={254}
+              required
+            />
+          </label>
           <div>
             <button type="submit" disabled={busy}>
-              Sign and get landlord link
+              Sign and email landlord
             </button>
           </div>
         </form>
@@ -77,25 +93,11 @@ export default function SigningPanel({ report, onChange }: Props) {
       {report.status === "awaiting_landlord" && (
         <div className="stack">
           <p>
-            Signed by <strong>{report.tenant_name}</strong> on {formatDate(report.tenant_signed_at)}. Waiting for the
-            landlord.
+            Signed by <strong>{report.tenant_name}</strong> on {formatDate(report.tenant_signed_at)}. We emailed a link
+            to <strong>{report.landlord_email}</strong>. It works until {formatDate(report.landlord_link_expires_at)}.
           </p>
-          <label>
-            Link for your landlord
-            <input value={shareLink} readOnly onFocus={(e) => e.target.select()} />
-          </label>
           <div className="row">
-            <button type="button" onClick={() => void copyLink()}>
-              {copied ? "Copied" : "Copy link"}
-            </button>
-            <a
-              className="button secondary"
-              href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Share on WhatsApp
-            </a>
+            {resendButton}
             <button
               type="button"
               className="secondary"
@@ -105,7 +107,7 @@ export default function SigningPanel({ report, onChange }: Props) {
               Reopen for changes
             </button>
           </div>
-          <p className="muted">Reopening cancels this link.</p>
+          <p className="muted">Sending a new link or reopening cancels the old link.</p>
         </div>
       )}
 
@@ -115,8 +117,16 @@ export default function SigningPanel({ report, onChange }: Props) {
             Tenant: <strong>{report.tenant_name}</strong> · {formatDate(report.tenant_signed_at)}
           </p>
           <p>
-            Landlord: <strong>{report.landlord_name}</strong> · {formatDate(report.signed_at)}
+            Landlord: <strong>{report.landlord_name}</strong> ({report.landlord_email}) · {formatDate(report.signed_at)}
           </p>
+          {report.kind === "move_out" && (
+            <div className="stack">
+              <p className="muted">
+                Your landlord uses their link to add deductions. If it expired or got lost, send a new one.
+              </p>
+              <div>{resendButton}</div>
+            </div>
+          )}
         </div>
       )}
 

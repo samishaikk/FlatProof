@@ -14,24 +14,19 @@ def make_image(color="red"):
     Image.new("RGB", (20, 20), color).save(buffer, format="PNG")
     return buffer.getvalue()
 
-
 def make_report(client):
-    """A move-in report with one room (Kitchen) and one photo."""
     flat = client.post("/api/flats", json=FLAT).json()
     report = client.post(f"/api/flats/{flat['id']}/reports", json={"kind": "move_in"}).json()
     room = client.post(f"/api/reports/{report['id']}/rooms", json={"name": "Kitchen"}).json()
     client.post(f"/api/rooms/{room['id']}/photos", files={"file": ("k.png", make_image(), "image/png")})
     return flat, report, room
 
-
 def emailed_token(outbox):
     """The landlord only gets the link by email, so tests read it from there too."""
     return re.search(r"/sign/([\w-]+)", outbox[-1]["body"]).group(1)
 
-
 def submit(client, report_id, name="Ravi Kumar", landlord_email=LANDLORD):
     return client.post(f"/api/reports/{report_id}/submit", json={"name": name, "landlord_email": landlord_email})
-
 
 def sign(client, token, name="Suresh Reddy"):
     return client.post(f"/api/share/{token}/sign", json={"name": name})

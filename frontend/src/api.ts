@@ -30,7 +30,8 @@ export type Report = ReportSummary & {
   tenant_name: string | null;
   tenant_signed_at: string | null;
   landlord_name: string | null;
-  share_token: string | null;
+  landlord_email: string | null;
+  landlord_link_expires_at: string | null;
   content_hash: string | null;
   rooms: Room[];
 };
@@ -153,7 +154,9 @@ export const api = {
   },
   deletePhoto: (photoId: number) => request<void>(`/photos/${photoId}`, { method: "DELETE" }),
 
-  submitReport: (reportId: number, name: string) => request<Report>(`/reports/${reportId}/submit`, post({ name })),
+  submitReport: (reportId: number, name: string, landlordEmail: string) =>
+    request<Report>(`/reports/${reportId}/submit`, post({ name, landlord_email: landlordEmail })),
+  resendLink: (reportId: number) => request<Report>(`/reports/${reportId}/resend-link`, { method: "POST" }),
   reopenReport: (reportId: number) => request<Report>(`/reports/${reportId}/reopen`, { method: "POST" }),
   verifyReport: (reportId: number) => request<Verify>(`/reports/${reportId}/verify`),
 
