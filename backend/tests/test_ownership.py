@@ -1,4 +1,5 @@
 import io
+import re
 
 from PIL import Image
 
@@ -18,6 +19,13 @@ def flat_with_photo(client, color="red"):
         f"/api/rooms/{room['id']}/photos", files={"file": ("k.png", make_image(color), "image/png")}
     ).json()
     return flat, report, room, photo
+
+
+def send_to_landlord(client, outbox, report):
+    client.post(
+        f"/api/reports/{report['id']}/submit", json={"name": "Ravi Kumar", "landlord_email": "landlord@example.com"}
+    )
+    return re.search(r"/sign/([\w-]+)", outbox[-1]["body"]).group(1)
 
 
 def test_logged_out_user_gets_401(anon_client):
@@ -43,16 +51,25 @@ def test_other_user_gets_404_for_everything_that_is_not_theirs(client, make_clie
     assert other.delete(f"/api/photos/{photo['id']}").status_code == 404
 
 
-def test_landlord_link_shows_photos_without_login(client, anon_client):
+def test_other_user_cannot_send_a_new_landlord_link(client, make_client, outbox):
+    _, report, _, _ = flat_with_photo(client)
+    send_to_landlord(client, outbox, report)
+    other = make_client("other@example.com")
+
+    assert other.post(f"/api/reports/{report['id']}/resend-link").status_code == 404
+    assert len(outbox) == 1
+
+
+def test_landlord_link_shows_photos_without_login(client, anon_client, outbox):
     _, report, _, photo = flat_with_photo(client)
-    token = client.post(f"/api/reports/{report['id']}/submit", json={"name": "Ravi Kumar"}).json()["share_token"]
+    token = send_to_landlord(client, outbox, report)
 
     assert anon_client.get(f"/api/share/{token}/photos/{photo['id']}/file").status_code == 200
 
 
-def test_link_cannot_open_photos_of_another_report(client):
+def test_link_cannot_open_photos_of_another_report(client, outbox):
     _, report, _, _ = flat_with_photo(client, color="red")
     _, _, _, other_photo = flat_with_photo(client, color="blue")
-    token = client.post(f"/api/reports/{report['id']}/submit", json={"name": "Ravi Kumar"}).json()["share_token"]
+    token = send_to_landlord(client, outbox, report)
 
     assert client.get(f"/api/share/{token}/photos/{other_photo['id']}/file").status_code == 404

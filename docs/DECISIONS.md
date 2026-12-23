@@ -47,4 +47,15 @@
 45. **Money as whole rupees (integer), never float** — floats round wrongly; deposits don't use paise.
 46. **"Got worse" rule lives in one function** — used by both the comparison page and deductions, so they can never disagree.
 47. **Autogenerate again missed a CHECK** — a new CHECK on an existing table (flats.deposit_amount) was added to the migration by hand.
-48. **Known limits:** deposit can't be edited after creating a flat; disputes are recorded, not resolved; anyone with the move-out link can propose deductions (no login yet).
+48. **Known limits:** deposit can't be edited after creating a flat; disputes are recorded, not resolved; anyone with the move-out link can propose deductions (no login yet).  
+49. Tenants log in with email + password. Passwords are hashed with Argon2.
+50. Logins use a cookie session, not JWT. The cookie is HttpOnly, and only a hash of it is saved, so logout really ends the session.
+51. Email has to be verified before the first login. The link expires in 24 hours and works once. In development the mail goes to Mailpit.
+52. If you open someone else's flat you get 404, not 403, so you can't tell it exists.
+53. Landlord pages still use the share link without a login. Their photos load through that link and only for that report.
+54. Wiped the dev database for this change, since old flats had no owner and there are no real users yet.
+55. Still open: anyone with the link can sign as landlord (fixed next step), no limit on login attempts, signup says if an email is already taken.
+56. The landlord's link only goes out by email now. Before, it came back in the tenant's API response, so the tenant could sign as the landlord.
+57. Only the SHA-256 of the link token is saved, same as sessions. A leaked database doesn't give working links.
+58. Links expire after 14 days. They aren't single-use because the landlord comes back for deductions. Sending a new link kills the old one.
+59. The tenant can't enter their own email as the landlord's. I can't prove the email is really the landlord's, but it's saved on the report.

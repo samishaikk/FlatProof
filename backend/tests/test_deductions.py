@@ -1,4 +1,5 @@
 import io
+import re
 
 from PIL import Image
 
@@ -15,26 +16,32 @@ def upload(client, room_id, color):
     )
     return response.json()
 
-def sign_report(client, report_id):
-    token = client.post(f"/api/reports/{report_id}/submit", json={"name": "Ravi Kumar"}).json()["share_token"]
+def emailed_token(outbox):
+    return re.search(r"/sign/([\w-]+)", outbox[-1]["body"]).group(1)
+
+def sign_report(client, outbox, report_id):
+    client.post(
+        f"/api/reports/{report_id}/submit", json={"name": "Ravi Kumar", "landlord_email": "landlord@example.com"}
+    )
+    token = emailed_token(outbox)
     client.post(f"/api/share/{token}/sign", json={"name": "Suresh Reddy"})
     return token
 
 
-def setup_flat(client):
+def setup_flat(client, outbox):
     flat = client.post("/api/flats", json={**FLAT, "deposit_amount": 30000}).json()
 
     move_in = client.post(f"/api/flats/{flat['id']}/reports", json={"kind": "move_in"}).json()
     client.post(f"/api/reports/{move_in['id']}/rooms", json={"name": "Hall"})
     client.post(f"/api/reports/{move_in['id']}/rooms", json={"name": "Kitchen"})
-    move_in_token = sign_report(client, move_in["id"])
+    move_in_token = sign_report(client, outbox, move_in["id"])
 
     move_out = client.post(f"/api/flats/{flat['id']}/reports", json={"kind": "move_out"}).json()
     hall, kitchen = move_out["rooms"]
     client.patch(f"/api/rooms/{kitchen['id']}", json={"condition": "damaged", "notes": "Tap broken"})
     hall_photo = upload(client, hall["id"], "white")
     kitchen_photo = upload(client, kitchen["id"], "red")
-    token = sign_report(client, move_out["id"])
+    token = sign_report(client, outbox, move_out["id"])
 
     return {
         "flat": flat,
@@ -75,14 +82,14 @@ def test_settlement_needs_a_signed_move_out(client):
     assert client.get(f"/api/flats/{flat['id']}/settlement").status_code == 409
 
 
-def test_move_in_link_cannot_add_deductions(client):
-    s = setup_flat(client)
+def test_move_in_link_cannot_add_deductions(client, outbox):
+    s = setup_flat(client, outbox)
     assert propose(client, s, token=s["move_in_token"]).status_code == 409
 
 
 # landlord proposes 
-def test_landlord_proposes_deduction_with_evidence(client):
-    s = setup_flat(client)
+def test_landlord_proposes_deduction_with_evidence(client, outbox):
+    s = setup_flat(client, outbox)
 
     response = propose(client, s)
 
@@ -92,26 +99,26 @@ def test_landlord_proposes_deduction_with_evidence(client):
 
     result = settlement(client, s)
     assert result["total_proposed"] == 2000
-    assert result["refund"] == 30000  
+    assert result["refund"] == 30000
     assert [room["name"] for room in result["worse_rooms"]] == ["Kitchen"]
 
 
-def test_no_deduction_for_a_room_that_did_not_get_worse(client):
-    s = setup_flat(client)
+def test_no_deduction_for_a_room_that_did_not_get_worse(client, outbox):
+    s = setup_flat(client, outbox)
     assert propose(client, s, room=s["hall"], photo=s["hall_photo"]).status_code == 409
 
-def test_evidence_photo_must_be_from_the_same_room(client):
-    s = setup_flat(client)
+def test_evidence_photo_must_be_from_the_same_room(client, outbox):
+    s = setup_flat(client, outbox)
     assert propose(client, s, photo=s["hall_photo"]).status_code == 400
 
-def test_amount_must_be_positive(client):
-    s = setup_flat(client)
+def test_amount_must_be_positive(client, outbox):
+    s = setup_flat(client, outbox)
     assert propose(client, s, amount=0).status_code == 422
 
 
 # tenant answers 
-def test_tenant_accepts_and_refund_drops(client):
-    s = setup_flat(client)
+def test_tenant_accepts_and_refund_drops(client, outbox):
+    s = setup_flat(client, outbox)
     deduction = propose(client, s).json()
 
     response = respond(client, deduction, "accepted")
@@ -123,8 +130,8 @@ def test_tenant_accepts_and_refund_drops(client):
     assert result["refund"] == 28000
 
 
-def test_dispute_needs_a_reason(client):
-    s = setup_flat(client)
+def test_dispute_needs_a_reason(client, outbox):
+    s = setup_flat(client, outbox)
     deduction = propose(client, s).json()
 
     assert respond(client, deduction, "disputed").status_code == 400
@@ -134,17 +141,17 @@ def test_dispute_needs_a_reason(client):
     assert response.json()["tenant_comment"] == "The tap was already loose at move-in"
     result = settlement(client, s)
     assert result["total_disputed"] == 2000
-    assert result["refund"] == 30000  
+    assert result["refund"] == 30000
 
 
-def test_deduction_can_only_be_answered_once(client):
-    s = setup_flat(client)
+def test_deduction_can_only_be_answered_once(client, outbox):
+    s = setup_flat(client, outbox)
     deduction = propose(client, s).json()
     respond(client, deduction, "accepted")
     assert respond(client, deduction, "disputed", "changed my mind").status_code == 409
 
-def test_landlord_can_withdraw_only_unanswered_deductions(client):
-    s = setup_flat(client)
+def test_landlord_can_withdraw_only_unanswered_deductions(client, outbox):
+    s = setup_flat(client, outbox)
     first = propose(client, s).json()
     second = propose(client, s, amount=500).json()
     respond(client, second, "accepted")

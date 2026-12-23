@@ -13,7 +13,6 @@ class AuthInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 class OutputModel(BaseModel):
-    # lets pydantic read SQLAlchemy objects directly
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -54,6 +53,9 @@ class RoomUpdate(InputModel):
 
 class SignIn(InputModel):
     name: str = Field(min_length=2, max_length=100)
+
+class SubmitIn(SignIn):
+    landlord_email: EmailStr
 
 class DeductionCreate(InputModel):
     room_id: int
@@ -111,7 +113,8 @@ class ReportOut(ReportSummary):
     tenant_name: str | None
     tenant_signed_at: datetime | None
     landlord_name: str | None
-    share_token: str | None
+    landlord_email: str | None
+    landlord_link_expires_at: datetime | None
     content_hash: str | None
     rooms: list[RoomOut]
 
