@@ -119,6 +119,11 @@ export default function SigningPanel({ report, onChange }: Props) {
           <p>
             Landlord: <strong>{report.landlord_name}</strong> ({report.landlord_email}) · {formatDate(report.signed_at)}
           </p>
+          <div>
+            <a className="button" href={`/api/reports/${report.id}/pdf`}>
+              Download PDF
+            </a>
+          </div>
           {report.kind === "move_out" && (
             <div className="stack">
               <p className="muted">

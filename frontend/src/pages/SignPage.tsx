@@ -56,15 +56,18 @@ export default function SignPage() {
       {report.status === "signed" ? (
         <div className="card stack">
           <p className="ok">
-            ✓ Signed by {report.landlord_name} on {formatDate(report.signed_at)}. Keep this link as your copy.
+            ✓ Signed by {report.landlord_name} on {formatDate(report.signed_at)}. Download the PDF to keep your own copy.
           </p>
-          {canListDeductions && (
-            <div>
-              <Link className="button" to={`/sign/${token}/deductions`}>
+          <div className="row">
+            <a className="button" href={`/api/share/${encodeURIComponent(token)}/pdf`}>
+              Download PDF
+            </a>
+            {canListDeductions && (
+              <Link className="button secondary" to={`/sign/${token}/deductions`}>
                 Next: deductions from the deposit →
               </Link>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       ) : (
         <form

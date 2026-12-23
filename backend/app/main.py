@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.db import engine
-from app.routers import accounts, comparison, deductions, flats, photos, reports, signing
+from app.routers import accounts, comparison, deductions, flats, pdf, photos, reports, signing
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +18,7 @@ app.include_router(photos.router)
 app.include_router(signing.router)
 app.include_router(comparison.router)
 app.include_router(deductions.router)
+app.include_router(pdf.router)
 
 @app.get("/api/health")
 def health() -> JSONResponse:
