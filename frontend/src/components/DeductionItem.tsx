@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+
 import { formatRupees, photoUrl } from "../api";
 import type { Deduction } from "../api";
 
-type Props = { deduction: Deduction; children?: ReactNode };
+type Props = { deduction: Deduction; shareToken?: string; children?: ReactNode };
 
-export default function DeductionItem({ deduction, children }: Props) {
-  const evidence = photoUrl({ id: deduction.photo_id });
+export default function DeductionItem({ deduction, shareToken, children }: Props) {
+  const evidence = photoUrl({ id: deduction.photo_id }, shareToken);
 
   return (
     <li className="deduction">

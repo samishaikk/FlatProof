@@ -1,13 +1,18 @@
 import { Link, Route, Routes } from "react-router";
 
 import HealthBadge from "./components/HealthBadge";
+import RequireLogin from "./components/RequireLogin";
+import UserMenu from "./components/UserMenu";
 import ComparePage from "./pages/ComparePage";
 import FlatPage from "./pages/FlatPage";
 import FlatsPage from "./pages/FlatsPage";
 import LandlordDeductionsPage from "./pages/LandlordDeductionsPage";
+import LoginPage from "./pages/LoginPage";
 import ReportPage from "./pages/ReportPage";
 import SettlementPage from "./pages/SettlementPage";
 import SignPage from "./pages/SignPage";
+import SignupPage from "./pages/SignupPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 
 export default function App() {
   return (
@@ -16,18 +21,28 @@ export default function App() {
         <Link to="/" className="brand">
           FlatProof
         </Link>
-        <HealthBadge />
+        <div className="row">
+          <UserMenu />
+          <HealthBadge />
+        </div>
       </header>
 
       <main className="container">
         <Routes>
-          <Route path="/" element={<FlatsPage />} />
-          <Route path="/flats/:flatId" element={<FlatPage />} />
-          <Route path="/flats/:flatId/compare" element={<ComparePage />} />
-          <Route path="/flats/:flatId/settlement" element={<SettlementPage />} />
-          <Route path="/reports/:reportId" element={<ReportPage />} />
+          {/* open to everyone */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/sign/:token" element={<SignPage />} />
           <Route path="/sign/:token/deductions" element={<LandlordDeductionsPage />} />
+
+          {/* tenant pages: need a login */}
+          <Route path="/" element={<RequireLogin><FlatsPage /></RequireLogin>} />
+          <Route path="/flats/:flatId" element={<RequireLogin><FlatPage /></RequireLogin>} />
+          <Route path="/flats/:flatId/compare" element={<RequireLogin><ComparePage /></RequireLogin>} />
+          <Route path="/flats/:flatId/settlement" element={<RequireLogin><SettlementPage /></RequireLogin>} />
+          <Route path="/reports/:reportId" element={<RequireLogin><ReportPage /></RequireLogin>} />
+
           <Route
             path="*"
             element={

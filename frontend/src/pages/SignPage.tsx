@@ -51,7 +51,7 @@ export default function SignPage() {
         </p>
       </div>
 
-      <ReadOnlyRooms rooms={report.rooms} />
+      <ReadOnlyRooms rooms={report.rooms} shareToken={token} />
 
       {report.status === "signed" ? (
         <div className="card stack">

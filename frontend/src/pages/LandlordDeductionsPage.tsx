@@ -86,7 +86,7 @@ export default function LandlordDeductionsPage() {
         {data.deductions.length === 0 && <p className="muted">None yet.</p>}
         <ul className="list">
           {data.deductions.map((deduction) => (
-            <DeductionItem key={deduction.id} deduction={deduction}>
+            <DeductionItem key={deduction.id} deduction={deduction} shareToken={token}>
               {deduction.status === "proposed" && (
                 <div>
                   <button type="button" className="danger" onClick={() => void withdraw(deduction.id)}>
@@ -141,7 +141,7 @@ export default function LandlordDeductionsPage() {
                     className={`photo-pick ${photo.id === photoId ? "selected" : ""}`}
                     onClick={() => setPhotoId(photo.id)}
                   >
-                    <img src={photoUrl(photo)} alt={`${selectedRoom.name} photo`} />
+                    <img src={photoUrl(photo, token)} alt={`${selectedRoom.name} photo`} />
                   </button>
                 ))}
               </div>

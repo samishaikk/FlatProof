@@ -1,7 +1,9 @@
 import { photoUrl } from "../api";
 import type { Room } from "../api";
 
-export default function ReadOnlyRooms({ rooms }: { rooms: Room[] }) {
+type Props = { rooms: Room[]; shareToken?: string };
+
+export default function ReadOnlyRooms({ rooms, shareToken }: Props) {
   return (
     <div className="card stack">
       <h2>Rooms</h2>
@@ -17,8 +19,8 @@ export default function ReadOnlyRooms({ rooms }: { rooms: Room[] }) {
             <div className="photos">
               {room.photos.map((photo) => (
                 <figure key={photo.id} className="photo">
-                  <a href={photoUrl(photo)} target="_blank" rel="noreferrer">
-                    <img src={photoUrl(photo)} alt={`${room.name} photo`} loading="lazy" />
+                  <a href={photoUrl(photo, shareToken)} target="_blank" rel="noreferrer">
+                    <img src={photoUrl(photo, shareToken)} alt={`${room.name} photo`} loading="lazy" />
                   </a>
                   <figcaption title={photo.sha256}>#{photo.sha256.slice(0, 8)}</figcaption>
                 </figure>

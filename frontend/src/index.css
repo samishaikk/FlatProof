@@ -105,3 +105,4 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .photo-pick { padding: 0; background: none; border: 3px solid transparent; border-radius: 8px; }
 .photo-pick img { display: block; width: 120px; height: 120px; object-fit: cover; border-radius: 6px; }
 .photo-pick.selected { border-color: #2563eb; }
+.auth-card { max-width: 420px; margin: 2rem auto; }

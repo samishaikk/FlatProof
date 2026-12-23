@@ -3,6 +3,7 @@ export type Condition = "good" | "fair" | "damaged";
 export type Status = "draft" | "awaiting_landlord" | "signed";
 export type DeductionStatus = "proposed" | "accepted" | "disputed";
 
+export type User = { id: number; email: string; email_verified_at: string | null };
 export type Flat = {
   id: number;
   name: string;
@@ -122,6 +123,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
 export const api = {
+  me: () => request<User>("/auth/me"),
+  signup: (email: string, password: string) => request<User>("/auth/signup", post({ email, password })),
+  login: (email: string, password: string) => request<User>("/auth/login", post({ email, password })),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  verifyEmail: (token: string) => request<User>("/auth/verify-email", post({ token })),
+  resendVerification: (email: string) => request<{ detail: string }>("/auth/resend-verification", post({ email })),
+
   listFlats: () => request<Flat[]>("/flats"),
   createFlat: (body: { name: string; address: string; city: string; deposit_amount: number | null }) =>
     request<Flat>("/flats", post(body)),
@@ -164,6 +172,10 @@ export const api = {
     request<Deduction>(`/deductions/${deductionId}/respond`, post({ decision, comment })),
 };
 
-export const photoUrl = (photo: { id: number }) => `/api/photos/${photo.id}/file`;
+export function photoUrl(photo: { id: number }, shareToken?: string) {
+  if (shareToken) return `/api/share/${encodeURIComponent(shareToken)}/photos/${photo.id}/file`;
+  return `/api/photos/${photo.id}/file`;
+}
+
 export const formatDate = (value: string | null) => (value ? new Date(value).toLocaleString() : "");
 export const formatRupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
