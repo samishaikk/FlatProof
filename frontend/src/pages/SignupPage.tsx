@@ -30,7 +30,10 @@ export default function SignupPage() {
         <p>
           We sent a link to <strong>{sentTo}</strong>. Open it to verify your email, then log in.
         </p>
-        <Link to="/login">Go to log in</Link>
+        <p className="muted">Can't find it? Check your spam folder.</p>
+        <Link className="button block" to="/login">
+          Go to log in
+        </Link>
       </div>
     );
   }
@@ -44,9 +47,10 @@ export default function SignupPage() {
       }}
     >
       <h1>Create an account</h1>
+      <p className="muted">You'll get an email to confirm your address before you log in.</p>
       <label>
         Email
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
       </label>
       <label>
         Password (at least 8 characters)
@@ -54,17 +58,16 @@ export default function SignupPage() {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
           minLength={8}
           maxLength={128}
           required
         />
       </label>
       {error && <p className="error">{error}</p>}
-      <div>
-        <button type="submit" disabled={busy}>
-          Sign up
-        </button>
-      </div>
+      <button type="submit" className="block" disabled={busy}>
+        {busy ? "Creating account…" : "Sign up"}
+      </button>
       <p className="muted">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
