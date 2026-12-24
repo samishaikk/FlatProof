@@ -6,6 +6,8 @@ import SigningPanel from "../components/SigningPanel";
 
 const EMPTY_ROOM = { name: "", condition: "good" as Condition, notes: "" };
 const SUGGESTED_ROOMS = ["Hall", "Kitchen", "Bedroom 1", "Bedroom 2", "Bathroom", "Balcony"];
+const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
+const isPhone = window.matchMedia("(pointer: coarse)").matches;
 
 export default function ReportPage() {
   const { reportId } = useParams();
@@ -100,6 +102,12 @@ export default function ReportPage() {
     }
   }
 
+  function pickFiles(room: Room, input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (files.length > 0) void uploadPhotos(room, files);
+  }
+
   if (error && !report) return <p className="error">{error}</p>;
   if (!report) return <p className="muted">Loading…</p>;
 
@@ -173,22 +181,35 @@ export default function ReportPage() {
                   </figure>
                 ))}
 
-                {!locked && (
-                  <label className="upload">
-                    {uploadingRoomId === room.id ? "Uploading…" : "+ Add photos"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                      hidden
-                      disabled={uploadingRoomId !== null}
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files ?? []);
-                        e.target.value = "";
-                        if (files.length > 0) void uploadPhotos(room, files);
-                      }}
-                    />
-                  </label>
+                {!locked && uploadingRoomId === room.id && <div className="upload">Uploading…</div>}
+
+                {!locked && uploadingRoomId !== room.id && (
+                  <>
+                    {isPhone && (
+                      <label className="upload">
+                        Take photo
+                        <input
+                          type="file"
+                          accept={PHOTO_TYPES}
+                          capture="environment"
+                          hidden
+                          disabled={uploadingRoomId !== null}
+                          onChange={(e) => pickFiles(room, e.target)}
+                        />
+                      </label>
+                    )}
+                    <label className="upload">
+                      {isPhone ? "From gallery" : "+ Add photos"}
+                      <input
+                        type="file"
+                        accept={PHOTO_TYPES}
+                        multiple
+                        hidden
+                        disabled={uploadingRoomId !== null}
+                        onChange={(e) => pickFiles(room, e.target)}
+                      />
+                    </label>
+                  </>
                 )}
               </div>
             </li>

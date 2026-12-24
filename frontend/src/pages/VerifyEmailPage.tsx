@@ -27,8 +27,10 @@ export default function VerifyEmailPage() {
     return (
       <div className="card stack auth-card">
         <h1>Email verified</h1>
-        <p>You can log in now.</p>
-        <Link to="/login">Go to log in</Link>
+        <p>Your account is ready. You can log in now.</p>
+        <Link className="button block" to="/login">
+          Go to log in
+        </Link>
       </div>
     );
   }
@@ -36,13 +38,12 @@ export default function VerifyEmailPage() {
   return (
     <div className="card stack auth-card">
       <h1>Verify your email</h1>
+      <p className="muted">One click to confirm this is your email address.</p>
       {!token && <p className="error">This link is missing its token. Open the link from the email again.</p>}
       {error && <p className="error">{error}</p>}
-      <div>
-        <button type="button" disabled={busy || !token} onClick={() => void verify()}>
-          Verify my email
-        </button>
-      </div>
+      <button type="button" className="block" disabled={busy || !token} onClick={() => void verify()}>
+        {busy ? "Verifying…" : "Verify my email"}
+      </button>
     </div>
   );
 }

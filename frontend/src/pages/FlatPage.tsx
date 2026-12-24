@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { api, formatRupees, KIND_LABEL, STATUS_LABEL } from "../api";
 import type { FlatDetail, Kind } from "../api";
+import ProgressSteps from "../components/ProgressSteps";
+import { flatProgress } from "../progress";
 
 export default function FlatPage() {
   const { flatId } = useParams();
@@ -34,6 +36,7 @@ export default function FlatPage() {
   if (error && !flat) return <p className="error">{error}</p>;
   if (!flat) return <p className="muted">Loading…</p>;
 
+  const progress = flatProgress(flat.reports);
   const moveIn = flat.reports.find((r) => r.kind === "move_in");
   const moveOut = flat.reports.find((r) => r.kind === "move_out");
   const canStartMoveIn = !moveIn;
@@ -49,8 +52,12 @@ export default function FlatPage() {
         <h1>{flat.name}</h1>
         <p className="muted">
           {flat.address}, {flat.city}
+          {flat.deposit_amount !== null && ` · Deposit ${formatRupees(flat.deposit_amount)}`}
         </p>
-        {flat.deposit_amount !== null && <p>Security deposit: {formatRupees(flat.deposit_amount)}</p>}
+        <ProgressSteps steps={progress.steps} />
+        <p>
+          <strong>Next:</strong> {progress.next}
+        </p>
       </div>
 
       <div className="card stack">
@@ -60,17 +67,16 @@ export default function FlatPage() {
         )}
         <ul className="list">
           {flat.reports.map((r) => (
-            <li key={r.id} className="row">
-              <Link to={`/reports/${r.id}`}>{KIND_LABEL[r.kind]} report</Link>
+            <li key={r.id} className="room-readonly row">
+              <Link to={`/reports/${r.id}`}>
+                <strong>{KIND_LABEL[r.kind]} report</strong>
+              </Link>
               <span className={`badge ${r.status}`}>{STATUS_LABEL[r.status]}</span>
-              <span className="muted">{new Date(r.created_at).toLocaleDateString()}</span>
+              <span className="muted">started {new Date(r.created_at).toLocaleDateString()}</span>
             </li>
           ))}
         </ul>
 
-        {moveIn && moveIn.status !== "signed" && (
-          <p className="muted">The move-out report can start once both of you have signed the move-in report.</p>
-        )}
         {error && <p className="error">{error}</p>}
         <div className="row">
           {canStartMoveIn && (

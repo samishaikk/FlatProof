@@ -131,7 +131,7 @@ export const api = {
   verifyEmail: (token: string) => request<User>("/auth/verify-email", post({ token })),
   resendVerification: (email: string) => request<{ detail: string }>("/auth/resend-verification", post({ email })),
 
-  listFlats: () => request<Flat[]>("/flats"),
+  listFlats: () => request<FlatDetail[]>("/flats"),
   createFlat: (body: { name: string; address: string; city: string; deposit_amount: number | null }) =>
     request<Flat>("/flats", post(body)),
   getFlat: (id: number) => request<FlatDetail>(`/flats/${id}`),

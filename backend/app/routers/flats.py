@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.auth import get_current_user
 from app.db import get_db
@@ -26,9 +26,15 @@ def create_flat(payload: FlatCreate, db: Session = Depends(get_db), user: User =
     return flat
 
 
-@router.get("", response_model=list[FlatOut])
+@router.get("", response_model=list[FlatDetail])
 def list_flats(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    return db.scalars(select(Flat).where(Flat.owner_id == user.id).order_by(Flat.id.desc())).all()
+    query = (
+        select(Flat)
+        .where(Flat.owner_id == user.id)
+        .options(selectinload(Flat.reports))
+        .order_by(Flat.id.desc())
+    )
+    return db.scalars(query).all()
 
 
 @router.get("/{flat_id}", response_model=FlatDetail)
