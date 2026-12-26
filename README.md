@@ -2,23 +2,29 @@
 
 # FlatProof
 
-A web app for tenants to record the condition of a rented flat at move-in and move-out, with photos, so security deposit deductions need evidence.
+**Live:** https://flatproof.duckdns.org
 
-## What it does
+When tenants move out, landlords often keep part of the security deposit for "damage", and the tenant has no proof of how the flat looked on day one. FlatProof lets the tenant record every room with photos at move-in, get the landlord to sign it, and do the same at move-out. Every deduction then has to point to a room that got worse, with a photo.
 
-- Tenant adds rooms with condition, notes and photos (camera on phones)
-- Each photo gets a SHA-256 hash, and the signed report gets a fingerprint, so changes can be detected later
-- The landlord gets a private signing link by email (stored only as a hash, expires in 14 days)
-- At move-out, rooms are compared with move-in. The landlord can only deduct for rooms that got worse, with a photo as evidence
-- The tenant accepts or disputes each deduction and sees the refund
-- Signed reports download as a PDF
+## How it works
+
+1. The tenant adds a flat and records each room: condition, notes and photos (straight from the phone camera).
+2. The tenant signs, and the landlord gets a private link by email to check and sign. After that, the report is locked with a SHA-256 fingerprint.
+3. At move-out, the app compares both reports. The landlord can only add deductions for rooms that got worse, with a photo as evidence. The tenant accepts or disputes each one and sees the refund.
+4. Both sides can download the signed report as a PDF.
 
 ## Tech stack
 
 - **Backend:** FastAPI, SQLAlchemy 2.0, Alembic, PostgreSQL, Pydantic, Argon2, ReportLab
 - **Frontend:** React, TypeScript, Vite
-- **Testing:** pytest (with a real Postgres test database)
-- **DevOps:** Docker Compose, Caddy, GitHub Actions
+- **Testing:** pytest with a real Postgres test database (94 tests)
+- **DevOps:** Docker Compose, Caddy (HTTPS), GitHub Actions, Oracle Cloud VM
+
+## Problems I hit
+
+- **Tests passed, but the app crashed** with "column does not exist". I had forgotten to generate a migration, and the tests build tables straight from the models, so they never noticed. CI now runs `alembic check`.
+- **The tenant could sign as the landlord.** The landlord's link came back in the tenant's API response. Now it only goes out by email, and only its hash is stored.
+- **My first production build failed with "password authentication failed".** The prod compose file shared the folder's project name with my dev one, so it reused my dev database volume, and Postgres keeps the password from when the volume was first created. I gave the prod stack its own name.
 
 ## Run it locally
 
@@ -57,6 +63,6 @@ pytest
 docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
 ```
 
-See `.env.prod.example` for the settings. Caddy serves the React build and forwards `/api` to FastAPI.
+See `.env.prod.example` for the settings.
 
 ---
